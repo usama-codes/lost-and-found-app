@@ -2,19 +2,21 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 import Navbar from '@/components/Navbar';
 import ImageUpload from '@/components/ImageUpload';
 import { CATEGORIES } from '@/lib/utils';
 
+interface ValidationErrors {
+  [key: string]: string;
+}
+
 export default function ReportItemPage() {
   const router = useRouter();
-  const { data: session } = useSession();
   const [itemType, setItemType] = useState<'lost' | 'found'>('found');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: CATEGORIES[0],
+    category: CATEGORIES[0] || 'Electronics',
     location: '',
     date: new Date().toISOString().split('T')[0],
     verificationQuestion: '',
@@ -23,10 +25,59 @@ export default function ReportItemPage() {
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
+  const [showModal, setShowModal] = useState(false);
+  const [titleCharCount, setTitleCharCount] = useState(0);
+
+  const validateForm = (): boolean => {
+    const errors: ValidationErrors = {};
+
+    if (!formData.title.trim()) {
+      errors.title = 'Title is required';
+    } else if (formData.title.length < 5) {
+      errors.title = 'Title must be at least 5 characters';
+    } else if (formData.title.length > 100) {
+      errors.title = 'Title must not exceed 100 characters';
+    }
+
+    if (!formData.description.trim()) {
+      errors.description = 'Description is required';
+    } else if (formData.description.length < 10) {
+      errors.description = 'Description must be at least 10 characters';
+    }
+
+    if (!formData.location.trim()) {
+      errors.location = 'Location is required';
+    }
+
+    if (!formData.date) {
+      errors.date = 'Date is required';
+    }
+
+    if (formData.verificationQuestion && !formData.verificationAnswer) {
+      errors.verificationAnswer = 'Answer is required if question is provided';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const showVerificationFields =
+    itemType === 'found' && !['ID Cards & Documents', 'Wallets & Cash'].includes(formData.category);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!validateForm()) {
+      return;
+    }
+
+    if (images.length === 0) {
+      setError('Please upload at least one image');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -46,19 +97,20 @@ export default function ReportItemPage() {
 
       if (!response.ok) {
         setError(data.error || 'Failed to report item');
+        setLoading(false);
         return;
       }
 
-      router.push('/dashboard');
+      setShowModal(true);
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 2000);
     } catch (error) {
-      setError('An unexpected error occurred');
-    } finally {
+      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+      setError(errorMessage);
       setLoading(false);
     }
   };
-
-  const showVerificationFields = itemType === 'found' && 
-    !['ID Cards & Documents', 'Wallets & Cash'].includes(formData.category);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -73,52 +125,72 @@ export default function ReportItemPage() {
           </div>
         )}
 
+        {/* Modal for Success */}
+        {showModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-8 max-w-md mx-auto shadow-xl">
+              <div className="text-center">
+                <div className="text-5xl mb-4">✅</div>
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">Success!</h2>
+                <p className="text-gray-600 mb-4">Your item has been reported successfully.</p>
+                <div className="flex items-center justify-center gap-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-600"></div>
+                  <span className="text-sm text-gray-600">Redirecting to dashboard...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-md p-6 space-y-6">
           {/* Item Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Item Type
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              Item Type *
             </label>
             <div className="flex gap-4">
-              <button
-                type="button"
-                onClick={() => setItemType('found')}
-                className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-                  itemType === 'found'
-                    ? 'bg-green-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                I Found Something
-              </button>
-              <button
-                type="button"
-                onClick={() => setItemType('lost')}
-                className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-                  itemType === 'lost'
-                    ? 'bg-red-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                I Lost Something
-              </button>
+              {(['lost', 'found'] as const).map((type) => (
+                <label key={type} className="flex items-center cursor-pointer">
+                  <input
+                    type="radio"
+                    name="itemType"
+                    value={type}
+                    checked={itemType === type}
+                    onChange={(e) => setItemType(e.target.value as 'lost' | 'found')}
+                    className="w-4 h-4 text-indigo-600 border-gray-300 focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <span className="ml-2 text-gray-700 capitalize font-medium">{type}</span>
+                </label>
+              ))}
             </div>
           </div>
 
           {/* Title */}
           <div>
             <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
-              Title *
+              Title * <span className="text-xs text-gray-500">(5-100 characters)</span>
             </label>
             <input
               type="text"
               id="title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              onChange={(e) => {
+                setFormData({ ...formData, title: e.target.value });
+                setTitleCharCount(e.target.value.length);
+                if (validationErrors.title) setValidationErrors({ ...validationErrors, title: '' });
+              }}
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 ${
+                validationErrors.title ? 'border-red-500' : 'border-gray-300'
+              }`}
               placeholder="e.g., Black iPhone 13 Pro"
-              required
+              maxLength={100}
             />
+            <div className="flex justify-between items-center mt-1">
+              {validationErrors.title && (
+                <p className="text-sm text-red-600">{validationErrors.title}</p>
+              )}
+              <span className="text-xs text-gray-500 ml-auto">{titleCharCount}/100</span>
+            </div>
           </div>
 
           {/* Category */}
@@ -131,7 +203,6 @@ export default function ReportItemPage() {
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
-              required
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -149,18 +220,25 @@ export default function ReportItemPage() {
             <textarea
               id="description"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              onChange={(e) => {
+                setFormData({ ...formData, description: e.target.value });
+                if (validationErrors.description) setValidationErrors({ ...validationErrors, description: '' });
+              }}
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 ${
+                validationErrors.description ? 'border-red-500' : 'border-gray-300'
+              }`}
               rows={4}
               placeholder="Provide detailed description..."
-              required
             />
+            {validationErrors.description && (
+              <p className="mt-1 text-sm text-red-600">{validationErrors.description}</p>
+            )}
           </div>
 
           {/* Images */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Images
+              Images {images.length > 0 && <span className="text-xs text-gray-500">({images.length}/5)</span>}
             </label>
             <ImageUpload images={images} onChange={setImages} />
           </div>
@@ -174,11 +252,18 @@ export default function ReportItemPage() {
               type="text"
               id="location"
               value={formData.location}
-              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              onChange={(e) => {
+                setFormData({ ...formData, location: e.target.value });
+                if (validationErrors.location) setValidationErrors({ ...validationErrors, location: '' });
+              }}
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 ${
+                validationErrors.location ? 'border-red-500' : 'border-gray-300'
+              }`}
               placeholder="e.g., Library 2nd Floor"
-              required
             />
+            {validationErrors.location && (
+              <p className="mt-1 text-sm text-red-600">{validationErrors.location}</p>
+            )}
           </div>
 
           {/* Date */}
@@ -193,59 +278,62 @@ export default function ReportItemPage() {
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
               max={new Date().toISOString().split('T')[0]}
-              required
             />
           </div>
 
-          {/* Verification Question (for non-self-identifying found items) */}
+          {/* Verification Fields */}
           {showVerificationFields && (
-            <>
-              <div className="border-t pt-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                  Verification (Optional)
-                </h3>
-                <p className="text-sm text-gray-600 mb-4">
-                  Add a verification question to ensure the item goes to its rightful owner. This is optional but recommended for non-self-identifying items.
-                </p>
+            <div className="border-t pt-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">Verification (Optional)</h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Add a verification question to ensure the item goes to its rightful owner. This is optional but recommended for non-self-identifying items.
+              </p>
 
-                <div className="space-y-4">
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="verificationQuestion" className="block text-sm font-medium text-gray-700 mb-2">
+                    Verification Question
+                  </label>
+                  <input
+                    type="text"
+                    id="verificationQuestion"
+                    value={formData.verificationQuestion}
+                    onChange={(e) => setFormData({ ...formData, verificationQuestion: e.target.value })}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                    placeholder="e.g., What color is the phone case?"
+                  />
+                </div>
+
+                {formData.verificationQuestion && (
                   <div>
-                    <label htmlFor="verificationQuestion" className="block text-sm font-medium text-gray-700 mb-2">
-                      Verification Question
+                    <label htmlFor="verificationAnswer" className="block text-sm font-medium text-gray-700 mb-2">
+                      Answer
                     </label>
                     <input
                       type="text"
-                      id="verificationQuestion"
-                      value={formData.verificationQuestion}
-                      onChange={(e) => setFormData({ ...formData, verificationQuestion: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
-                      placeholder="e.g., What color is the phone case?"
+                      id="verificationAnswer"
+                      value={formData.verificationAnswer}
+                      onChange={(e) => {
+                        setFormData({ ...formData, verificationAnswer: e.target.value });
+                        if (validationErrors.verificationAnswer)
+                          setValidationErrors({ ...validationErrors, verificationAnswer: '' });
+                      }}
+                      className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 ${
+                        validationErrors.verificationAnswer ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="Enter the correct answer"
                     />
+                    {validationErrors.verificationAnswer && (
+                      <p className="mt-1 text-sm text-red-600">{validationErrors.verificationAnswer}</p>
+                    )}
                   </div>
-
-                  {formData.verificationQuestion && (
-                    <div>
-                      <label htmlFor="verificationAnswer" className="block text-sm font-medium text-gray-700 mb-2">
-                        Answer
-                      </label>
-                      <input
-                        type="text"
-                        id="verificationAnswer"
-                        value={formData.verificationAnswer}
-                        onChange={(e) => setFormData({ ...formData, verificationAnswer: e.target.value })}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
-                        placeholder="Enter the correct answer"
-                        required={!!formData.verificationQuestion}
-                      />
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
-            </>
+            </div>
           )}
 
-          {/* Submit Button */}
-          <div className="flex gap-4">
+          {/* Submit Buttons */}
+          <div className="flex gap-4 pt-4">
             <button
               type="button"
               onClick={() => router.back()}
@@ -256,9 +344,16 @@ export default function ReportItemPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-3 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 py-3 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {loading ? 'Submitting...' : 'Submit Report'}
+              {loading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <span>Submitting...</span>
+                </>
+              ) : (
+                'Submit Report'
+              )}
             </button>
           </div>
         </form>

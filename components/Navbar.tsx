@@ -45,6 +45,12 @@ export default function Navbar() {
                   Leaderboard
                 </Link>
                 <Link
+                  href="/feedback"
+                  className="text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
+                >
+                  Feedback
+                </Link>
+                <Link
                   href="/profile"
                   className={`px-3 py-2 rounded-md text-sm font-medium border-2 ${getBadgeColor((session.user as any)?.badge || 'bronze')}`}
                 >
