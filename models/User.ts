@@ -24,10 +24,8 @@ const UserSchema = new Schema<IUser>({
     unique: true,
     lowercase: true,
     validate: {
-      validator: function(email: string) {
-        return email.endsWith('.edu');
-      },
-      message: 'Email must be a valid .edu address'
+      validator: (v: string) => typeof v === 'string' && v.toLowerCase().endsWith('@nust.edu.pk'),
+      message: 'Only NUST (@nust.edu.pk) email addresses are allowed'
     }
   },
   password: {

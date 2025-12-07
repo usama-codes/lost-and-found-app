@@ -1,14 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation'; // Added useRouter
 import { useSession } from 'next-auth/react';
 import Navbar from '@/components/Navbar';
 import { getBadgeColor } from '@/lib/utils';
 
-export default function ItemDetailPage() {
+export default function ItemDetailPage(/* props */) {
   const params = useParams();
-  const router = useRouter();
+  const router = useRouter(); // Added router
+  const id = params?.id as string | undefined;
   const { data: session } = useSession();
   const [item, setItem] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -18,19 +19,20 @@ export default function ItemDetailPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchItem();
-  }, [params.id]);
+    if (!id) return;
+    fetchItem(id);
+  }, [id]);
 
-  const fetchItem = async () => {
+  const fetchItem = async (itemId: string) => {
     try {
-      const response = await fetch(`/api/items/${params.id}`);
-      const data = await response.json();
+      const res = await fetch(`/api/items/${itemId}`);
+      const data = await res.json();
 
-      if (response.ok) {
+      if (res.ok) {
         setItem(data);
       }
-    } catch (error) {
-      console.error('Error fetching item:', error);
+    } catch (err) {
+      console.error('Error fetching item:', err);
     } finally {
       setLoading(false);
     }
@@ -61,7 +63,9 @@ export default function ItemDetailPage() {
       // Show success message with WhatsApp number
       alert(`Success! Contact ${data.reporterName} on WhatsApp: ${data.whatsappNumber}`);
       setShowClaimModal(false);
-      fetchItem(); // Refresh item data
+      if (id) {
+        fetchItem(id); // Refresh item data
+      }
     } catch (error) {
       setError('An unexpected error occurred');
     } finally {
@@ -100,6 +104,11 @@ export default function ItemDetailPage() {
 
   const isOwnItem = session && (session.user as any).id === item.reportedBy._id;
   const canClaim = item.type === 'found' && !isOwnItem && item.status === 'active';
+
+  // safe getters
+  const reporter = item?.reportedBy && typeof item.reportedBy === 'object' ? item.reportedBy : null;
+  const badge = reporter?.badge ?? 'default';
+  const badgeClass = (getBadgeColor(badge) ?? 'bg-gray-200 text-gray-800').split(' ')[0];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -180,8 +189,8 @@ export default function ItemDetailPage() {
               </div>
               <div>
                 <span className="font-semibold text-gray-700">Reported by:</span>
-                <span className={`ml-2 font-semibold ${getBadgeColor(item.reportedBy.badge).split(' ')[0]}`}>
-                  {item.reportedBy.name}
+                <span className={`ml-2 font-semibold ${badgeClass}`}>
+                  {reporter?.name ?? 'Unknown'}
                 </span>
               </div>
             </div>
