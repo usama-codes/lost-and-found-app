@@ -148,8 +148,12 @@ export default function ReportItemPage() {
       <Navbar />
 
       <div className="max-w-3xl mx-auto px-4 py-8">
-        <h1 className="text-4xl font-bold text-gray-900 mb-2">Report an Item</h1>
-        <p className="text-gray-600 mb-10 font-light">Help reunite lost items with their owners</p>
+        <h1 className="text-4xl font-bold text-gray-900 mb-2">
+          Report an Item
+        </h1>
+        <p className="text-gray-600 mb-10 font-light">
+          Help reunite lost items with their owners
+        </p>
 
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
@@ -180,10 +184,7 @@ export default function ReportItemPage() {
           </div>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          className="card space-y-8"
-        >
+        <form onSubmit={handleSubmit} className="card space-y-8">
           {/* Item Type */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
@@ -207,23 +208,6 @@ export default function ReportItemPage() {
                   </span>
                 </label>
               ))}
-                    ? 'bg-green-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                I Found Something
-              </button>
-              <button
-                type="button"
-                onClick={() => setItemType('lost')}
-                className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
-                  itemType === 'lost'
-                    ? 'bg-red-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                I Lost Something
-              </button>
             </div>
           </div>
 
@@ -234,7 +218,9 @@ export default function ReportItemPage() {
               className="block text-sm font-medium text-gray-700 mb-2"
             >
               Title *{" "}
-              <span className="text-xs text-gray-500 font-light">(5-100 characters)</span>
+              <span className="text-xs text-gray-500 font-light">
+                (5-100 characters)
+              </span>
             </label>
             <input
               type="text"
@@ -441,7 +427,9 @@ export default function ReportItemPage() {
                           });
                       }}
                       className={`input-field ${
-                        validationErrors.verificationAnswer ? "border-red-500" : ""
+                        validationErrors.verificationAnswer
+                          ? "border-red-500"
+                          : ""
                       }`}
                       placeholder="Enter the correct answer"
                     />
