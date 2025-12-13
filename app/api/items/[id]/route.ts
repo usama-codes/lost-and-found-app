@@ -1,33 +1,33 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/mongodb';
-import Item from '@/models/Item';
+import { NextResponse } from "next/server";
+import dbConnect from "@/lib/mongodb";
+import Item from "@/models/Item";
 
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: Request, { params }: { params: any }) {
   try {
+    const { id } = (await params) as { id: string };
     await dbConnect();
 
-    const item = await Item.findById(params.id)
-      .select('-verificationAnswer') // Exclude sensitive field
-      .populate('reportedBy', 'name badge')
+    const item = await Item.findById(id)
+      .select("-verificationAnswer") // Exclude sensitive field
+      .populate("reportedBy", "name badge")
       .lean();
 
     if (!item) {
-      return NextResponse.json(
-        { error: 'Item not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
 
-    return NextResponse.json(item);
+    // Don't send verification answer to client
+    const sanitizedItem = {
+      ...item,
+      verificationAnswer: undefined,
+    };
+
+    return NextResponse.json(sanitizedItem);
   } catch (error: any) {
-    console.error('Error fetching item:', error);
+    console.error("Error fetching item:", error);
     return NextResponse.json(
-      { error: 'Failed to fetch item' },
+      { error: "Failed to fetch item" },
       { status: 500 }
     );
   }
 }
-

@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import dbConnect from "@/lib/mongodb";
-import User from "@/models/User";
-import { isValidEduEmail } from "@/lib/utils";
+import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
+import dbConnect from '@/lib/mongodb';
+import User from '@/models/User';
 
 export async function POST(request: Request) {
   try {
@@ -16,13 +15,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate university email
-    if (!isValidEduEmail(email)) {
+    // Only allow NUST emails
+    if (!email.toLowerCase().endsWith('@nust.edu.pk')) {
       return NextResponse.json(
-        {
-          error:
-            "Only university email addresses (@nust.edu.pk or .edu.pk) are allowed",
-        },
+        { error: 'Only NUST (@nust.edu.pk) email addresses are allowed' },
         { status: 400 }
       );
     }
