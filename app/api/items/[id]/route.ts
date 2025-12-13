@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Item from "@/models/Item";
 
-export async function GET(request: Request, { params }: { params: any }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = (await params) as { id: string };
+    const { id } = await params;
     await dbConnect();
 
     const item = await Item.findById(id)
