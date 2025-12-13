@@ -8,7 +8,7 @@ import { authOptions } from "@/lib/auth";
 import { calculateBadge } from "@/lib/utils";
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
