@@ -48,18 +48,22 @@ const ItemSchema = new Schema<IItem>({
     type: String,
     enum: ['lost', 'found'],
     required: [true, 'Type is required'],
+    index: true,
   },
   title: {
     type: String,
     required: [true, 'Title is required'],
+    index: 'text',
   },
   description: {
     type: String,
     required: [true, 'Description is required'],
+    index: 'text',
   },
   category: {
     type: String,
     required: [true, 'Category is required'],
+    index: true,
   },
   images: {
     type: [String],
@@ -77,11 +81,13 @@ const ItemSchema = new Schema<IItem>({
     type: Schema.Types.ObjectId,
     ref: 'User',
     required: true,
+    index: true,
   },
   status: {
     type: String,
     enum: ['active', 'claimed', 'resolved'],
     default: 'active',
+    index: true,
   },
   verificationQuestion: {
     type: String,
@@ -96,8 +102,15 @@ const ItemSchema = new Schema<IItem>({
   createdAt: {
     type: Date,
     default: Date.now,
+    index: true,
   },
 });
+
+// Compound indexes for common query patterns
+ItemSchema.index({ status: 1, createdAt: -1 });
+ItemSchema.index({ status: 1, type: 1, createdAt: -1 });
+ItemSchema.index({ status: 1, category: 1, createdAt: -1 });
+ItemSchema.index({ reportedBy: 1, createdAt: -1 });
 
 const Item: Model<IItem> = mongoose.models.Item || mongoose.model<IItem>('Item', ItemSchema);
 

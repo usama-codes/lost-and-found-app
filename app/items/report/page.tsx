@@ -23,10 +23,41 @@ export default function ReportItemPage() {
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const validateForm = () => {
+    if (!formData.title || !formData.category || !formData.description || !formData.location || !formData.date) {
+      setError('Please fill in all required fields');
+      return false;
+    }
+
+    if (formData.description.length > 1000) {
+      setError('Description must be 1000 characters or less');
+      return false;
+    }
+
+    // Validate image types if images are provided
+    if (images.length > 0) {
+      for (const image of images) {
+        if (!image.startsWith('data:image/')) {
+          setError('Invalid image format. Please upload PNG or JPG images only.');
+          return false;
+        }
+      }
+    }
+
+    return true;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccess(false);
+
+    if (!validateForm()) {
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -49,9 +80,15 @@ export default function ReportItemPage() {
         return;
       }
 
-      router.push('/dashboard');
+      // Show success message
+      setSuccess(true);
+      
+      // Redirect to dashboard after 2 seconds
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 2000);
     } catch (error) {
-      setError('An unexpected error occurred');
+      setError('An unexpected error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -61,23 +98,29 @@ export default function ReportItemPage() {
     !['ID Cards & Documents', 'Wallets & Cash'].includes(formData.category);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <Navbar />
 
       <div className="max-w-3xl mx-auto px-4 py-8">
         <h1 className="text-3xl font-bold text-gray-800 mb-8">Report an Item</h1>
 
+        {success && (
+          <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
+            {itemType === 'found' ? 'Found item reported successfully! Redirecting to dashboard...' : 'Lost item reported successfully! Redirecting to dashboard...'}
+          </div>
+        )}
+
         {error && (
-          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-md p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-md p-6 space-y-6 border border-gray-200">
           {/* Item Type */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Item Type
+              Item Type *
             </label>
             <div className="flex gap-4">
               <button
@@ -85,8 +128,8 @@ export default function ReportItemPage() {
                 onClick={() => setItemType('found')}
                 className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
                   itemType === 'found'
-                    ? 'bg-green-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    ? 'bg-primary text-white shadow-md'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
                 }`}
               >
                 I Found Something
@@ -96,8 +139,8 @@ export default function ReportItemPage() {
                 onClick={() => setItemType('lost')}
                 className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
                   itemType === 'lost'
-                    ? 'bg-red-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    ? 'bg-primary text-white shadow-md'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
                 }`}
               >
                 I Lost Something
@@ -105,18 +148,18 @@ export default function ReportItemPage() {
             </div>
           </div>
 
-          {/* Title */}
+          {/* Item Name */}
           <div>
             <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
-              Title *
+              Item Name *
             </label>
             <input
               type="text"
               id="title"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
-              placeholder="e.g., Black iPhone 13 Pro"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 bg-white"
+              placeholder="e.g., Laptop, ID Card, Wallet"
               required
             />
           </div>
@@ -130,7 +173,7 @@ export default function ReportItemPage() {
               id="category"
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 bg-white"
               required
             >
               {CATEGORIES.map((cat) => (
@@ -150,11 +193,13 @@ export default function ReportItemPage() {
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 bg-white"
               rows={4}
-              placeholder="Provide detailed description..."
+              placeholder="Provide detailed description of the item..."
               required
+              maxLength={1000}
             />
+            <p className="mt-1 text-xs text-gray-500">{formData.description.length}/1000 characters</p>
           </div>
 
           {/* Images */}
@@ -168,15 +213,15 @@ export default function ReportItemPage() {
           {/* Location */}
           <div>
             <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-2">
-              Location ({itemType === 'found' ? 'Where you found it' : 'Where you lost it'}) *
+              {itemType === 'found' ? 'Location Found' : 'Location Lost'} *
             </label>
             <input
               type="text"
               id="location"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
-              placeholder="e.g., Library 2nd Floor"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 bg-white"
+              placeholder={itemType === 'found' ? 'e.g., Library 2nd Floor' : 'e.g., Cafeteria'}
               required
             />
           </div>
@@ -184,14 +229,14 @@ export default function ReportItemPage() {
           {/* Date */}
           <div>
             <label htmlFor="date" className="block text-sm font-medium text-gray-700 mb-2">
-              Date ({itemType === 'found' ? 'When you found it' : 'When you lost it'}) *
+              {itemType === 'found' ? 'Date Found' : 'Date Lost'} *
             </label>
             <input
               type="date"
               id="date"
               value={formData.date}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 bg-white"
               max={new Date().toISOString().split('T')[0]}
               required
             />
@@ -218,7 +263,7 @@ export default function ReportItemPage() {
                       id="verificationQuestion"
                       value={formData.verificationQuestion}
                       onChange={(e) => setFormData({ ...formData, verificationQuestion: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 bg-white"
                       placeholder="e.g., What color is the phone case?"
                     />
                   </div>
@@ -233,7 +278,7 @@ export default function ReportItemPage() {
                         id="verificationAnswer"
                         value={formData.verificationAnswer}
                         onChange={(e) => setFormData({ ...formData, verificationAnswer: e.target.value })}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 bg-white"
                         placeholder="Enter the correct answer"
                         required={!!formData.verificationQuestion}
                       />
@@ -245,7 +290,7 @@ export default function ReportItemPage() {
           )}
 
           {/* Submit Button */}
-          <div className="flex gap-4">
+          <div className="flex gap-4 pt-4">
             <button
               type="button"
               onClick={() => router.back()}
@@ -256,9 +301,9 @@ export default function ReportItemPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-3 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 py-3 px-4 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
             >
-              {loading ? 'Submitting...' : 'Submit Report'}
+              {loading ? 'Submitting...' : itemType === 'found' ? 'Submit Found Item' : 'Submit Lost Item'}
             </button>
           </div>
         </form>

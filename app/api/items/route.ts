@@ -14,6 +14,8 @@ export async function GET(request: Request) {
     const category = searchParams.get('category');
     const search = searchParams.get('search');
     const status = searchParams.get('status') || 'active';
+    const limit = parseInt(searchParams.get('limit') || '100');
+    const skip = parseInt(searchParams.get('skip') || '0');
 
     await dbConnect();
 
@@ -34,12 +36,17 @@ export async function GET(request: Request) {
       ];
     }
 
+    // Optimize query: select only needed fields, limit results, use indexes
     const items = await Item.find(query)
+      .select('-verificationAnswer -claimAttempts') // Exclude large/sensitive fields
       .populate('reportedBy', 'name badge')
       .sort({ createdAt: -1 })
+      .limit(Math.min(limit, 100)) // Cap at 100 items
+      .skip(skip)
       .lean();
 
-    // Don't send verification answers to client
+    // Return array directly for backward compatibility
+    // Exclude verification answers
     const sanitizedItems = items.map(item => ({
       ...item,
       verificationAnswer: undefined,

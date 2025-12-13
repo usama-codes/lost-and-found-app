@@ -1,10 +1,10 @@
-import Link from 'next/link';
-import { getBadgeColor } from '@/lib/utils';
+import Link from "next/link";
+import { getBadgeColor } from "@/lib/utils";
 
 interface ItemCardProps {
   item: {
     _id: string;
-    type: 'lost' | 'found';
+    type: "lost" | "found";
     title: string;
     description: string;
     category: string;
@@ -13,7 +13,7 @@ interface ItemCardProps {
     date: string;
     reportedBy: {
       name: string;
-      badge: 'bronze' | 'silver' | 'gold';
+      badge: "bronze" | "silver" | "gold";
     };
     status: string;
     createdAt: string;
@@ -21,16 +21,16 @@ interface ItemCardProps {
 }
 
 export default function ItemCard({ item }: ItemCardProps) {
-  const formattedDate = new Date(item.date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
+  const formattedDate = new Date(item.date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
   });
 
   return (
     <Link
       href={`/items/${item._id}`}
-      className="block bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow overflow-hidden"
+      className="block glass rounded-2xl shadow-lg hover:shadow-2xl transition-all overflow-hidden border border-white/20 transform hover:scale-[1.02] hover:-translate-y-1 duration-300"
     >
       <div className="relative">
         {item.images.length > 0 ? (
@@ -40,9 +40,9 @@ export default function ItemCard({ item }: ItemCardProps) {
             className="w-full h-48 object-cover"
           />
         ) : (
-          <div className="w-full h-48 bg-gray-200 flex items-center justify-center">
+          <div className="w-full h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
             <svg
-              className="w-16 h-16 text-gray-400"
+              className="w-16 h-16 text-gray-300"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -56,17 +56,19 @@ export default function ItemCard({ item }: ItemCardProps) {
             </svg>
           </div>
         )}
-        <div className="absolute top-2 left-2">
+        <div className="absolute top-3 left-3">
           <span
-            className={`px-3 py-1 rounded-full text-xs font-semibold text-white ${
-              item.type === 'found' ? 'bg-green-600' : 'bg-red-600'
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold text-white shadow-lg backdrop-blur-sm ${
+              item.type === "found"
+                ? "bg-gradient-to-r from-green-500 to-emerald-600"
+                : "bg-gradient-to-r from-red-500 to-rose-600"
             }`}
           >
-            {item.type === 'found' ? 'Found' : 'Lost'}
+            {item.type === "found" ? "Found" : "Lost"}
           </span>
         </div>
-        <div className="absolute top-2 right-2">
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white text-gray-700">
+        <div className="absolute top-3 right-3">
+          <span className="px-3 py-1.5 rounded-full text-xs font-semibold glass-dark text-gray-700 shadow-lg">
             {item.category}
           </span>
         </div>
@@ -76,7 +78,9 @@ export default function ItemCard({ item }: ItemCardProps) {
         <h3 className="text-lg font-semibold text-gray-800 mb-2 line-clamp-1">
           {item.title}
         </h3>
-        <p className="text-sm text-gray-600 mb-3 line-clamp-2">{item.description}</p>
+        <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+          {item.description}
+        </p>
 
         <div className="flex items-center justify-between text-xs text-gray-500">
           <div className="flex items-center gap-2">
@@ -107,18 +111,22 @@ export default function ItemCard({ item }: ItemCardProps) {
         <div className="mt-3 pt-3 border-t border-gray-200">
           <div className="flex items-center justify-between">
             <span className="text-xs text-gray-600">
-              Reported by{' '}
-              <span className={`font-semibold ${getBadgeColor(item.reportedBy.badge).split(' ')[0]}`}>
+              Reported by{" "}
+              <span
+                className={`font-semibold ${
+                  getBadgeColor(item.reportedBy.badge).split(" ")[0]
+                }`}
+              >
                 {item.reportedBy.name}
               </span>
             </span>
             <span
               className={`px-2 py-1 rounded text-xs font-semibold ${
-                item.status === 'active'
-                  ? 'bg-blue-100 text-blue-800'
-                  : item.status === 'claimed'
-                  ? 'bg-yellow-100 text-yellow-800'
-                  : 'bg-gray-100 text-gray-800'
+                item.status === "active"
+                  ? "bg-blue-100 text-blue-800"
+                  : item.status === "claimed"
+                  ? "bg-yellow-100 text-yellow-800"
+                  : "bg-gray-100 text-gray-800"
               }`}
             >
               {item.status}
@@ -129,4 +137,3 @@ export default function ItemCard({ item }: ItemCardProps) {
     </Link>
   );
 }
-

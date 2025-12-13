@@ -62,7 +62,7 @@ export default function LeaderboardPage() {
       <div className="min-h-screen bg-gray-50">
         <Navbar />
         <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
           <p className="mt-4 text-gray-600">Loading leaderboard...</p>
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function LeaderboardPage() {
 
         {/* Full Leaderboard Table */}
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-          <div className="bg-indigo-600 px-6 py-4">
+          <div className="bg-primary px-6 py-4">
             <h2 className="text-xl font-bold text-white">All Contributors</h2>
           </div>
           <div className="overflow-x-auto">
@@ -184,7 +184,7 @@ export default function LeaderboardPage() {
                     <tr
                       key={user._id}
                       className={`hover:bg-gray-50 transition-colors ${
-                        isCurrentUser ? 'bg-indigo-50' : ''
+                        isCurrentUser ? 'bg-green-50' : ''
                       }`}
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -198,7 +198,7 @@ export default function LeaderboardPage() {
                             <div className="text-sm font-medium text-gray-900">
                               {user.name}
                               {isCurrentUser && (
-                                <span className="ml-2 px-2 py-1 text-xs bg-indigo-100 text-indigo-800 rounded">
+                                <span className="ml-2 px-2 py-1 text-xs bg-green-100 text-primary rounded">
                                   You
                                 </span>
                               )}

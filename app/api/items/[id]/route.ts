@@ -10,6 +10,7 @@ export async function GET(
     await dbConnect();
 
     const item = await Item.findById(params.id)
+      .select('-verificationAnswer') // Exclude sensitive field
       .populate('reportedBy', 'name badge')
       .lean();
 
@@ -20,13 +21,7 @@ export async function GET(
       );
     }
 
-    // Don't send verification answer to client
-    const sanitizedItem = {
-      ...item,
-      verificationAnswer: undefined,
-    };
-
-    return NextResponse.json(sanitizedItem);
+    return NextResponse.json(item);
   } catch (error: any) {
     console.error('Error fetching item:', error);
     return NextResponse.json(

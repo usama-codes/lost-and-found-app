@@ -1,4 +1,4 @@
-import mongoose, { Schema, Model, Document } from 'mongoose';
+import mongoose, { Schema, Model, Document } from "mongoose";
 
 export interface IUser extends Document {
   name: string;
@@ -7,7 +7,7 @@ export interface IUser extends Document {
   whatsappNumber: string;
   profileImage?: string;
   contributionPoints: number;
-  badge: 'bronze' | 'silver' | 'gold';
+  badge: "bronze" | "silver" | "gold";
   itemsReported: number;
   successfulMatches: number;
   createdAt: Date;
@@ -16,27 +16,28 @@ export interface IUser extends Document {
 const UserSchema = new Schema<IUser>({
   name: {
     type: String,
-    required: [true, 'Name is required'],
+    required: [true, "Name is required"],
   },
   email: {
     type: String,
-    required: [true, 'Email is required'],
+    required: [true, "Email is required"],
     unique: true,
     lowercase: true,
     validate: {
-      validator: function(email: string) {
-        return email.endsWith('.edu');
+      validator: function (email: string) {
+        return email.toLowerCase().endsWith("@student.nust.edu.pk");
       },
-      message: 'Email must be a valid .edu address'
-    }
+      message:
+        "Email must be a valid NUST student email (@student.nust.edu.pk)",
+    },
   },
   password: {
     type: String,
-    required: [true, 'Password is required'],
+    required: [true, "Password is required"],
   },
   whatsappNumber: {
     type: String,
-    required: [true, 'WhatsApp number is required'],
+    required: [true, "WhatsApp number is required"],
   },
   profileImage: {
     type: String,
@@ -44,11 +45,12 @@ const UserSchema = new Schema<IUser>({
   contributionPoints: {
     type: Number,
     default: 0,
+    index: true,
   },
   badge: {
     type: String,
-    enum: ['bronze', 'silver', 'gold'],
-    default: 'bronze',
+    enum: ["bronze", "silver", "gold"],
+    default: "bronze",
   },
   itemsReported: {
     type: Number,
@@ -64,7 +66,7 @@ const UserSchema = new Schema<IUser>({
   },
 });
 
-const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);
+const User: Model<IUser> =
+  mongoose.models.User || mongoose.model<IUser>("User", UserSchema);
 
 export default User;
-

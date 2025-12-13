@@ -23,12 +23,13 @@ export default function ItemsPage() {
       if (typeFilter !== 'all') params.append('type', typeFilter);
       if (categoryFilter !== 'all') params.append('category', categoryFilter);
       if (searchQuery) params.append('search', searchQuery);
+      params.append('limit', '50'); // Limit results for better performance
 
       const response = await fetch(`/api/items?${params.toString()}`);
       const data = await response.json();
 
       if (response.ok) {
-        setItems(data);
+        setItems(Array.isArray(data) ? data : []);
       }
     } catch (error) {
       console.error('Error fetching items:', error);
@@ -38,7 +39,7 @@ export default function ItemsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <Navbar />
 
       <div className="max-w-7xl mx-auto px-4 py-8">
@@ -51,7 +52,7 @@ export default function ItemsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search items..."
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900"
           />
         </div>
 
@@ -62,7 +63,7 @@ export default function ItemsPage() {
               onClick={() => setTypeFilter('all')}
               className={`px-6 py-2 rounded-lg font-medium transition-colors ${
                 typeFilter === 'all'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
               }`}
             >
@@ -103,7 +104,7 @@ export default function ItemsPage() {
         {/* Items Grid */}
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
             <p className="mt-4 text-gray-600">Loading items...</p>
           </div>
         ) : items.length === 0 ? (

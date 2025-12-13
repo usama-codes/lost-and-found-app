@@ -6,8 +6,9 @@ export async function GET() {
   try {
     await dbConnect();
 
+    // Optimize: Use index on contributionPoints, limit fields, use lean
     const users = await User.find()
-      .select('-password -email -whatsappNumber')
+      .select('name contributionPoints badge itemsReported successfulMatches')
       .sort({ contributionPoints: -1, successfulMatches: -1 })
       .limit(50)
       .lean();

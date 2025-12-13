@@ -47,7 +47,7 @@ export default function ProfilePage() {
       <div className="min-h-screen bg-gray-50">
         <Navbar />
         <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
           <p className="mt-4 text-gray-600">Loading profile...</p>
         </div>
       </div>
@@ -143,7 +143,7 @@ export default function ProfilePage() {
                 onClick={() => setActiveTab('stats')}
                 className={`px-6 py-2 rounded-lg font-medium transition-colors ${
                   activeTab === 'stats'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-primary text-white'
                     : 'bg-white text-gray-700 hover:bg-gray-50'
                 }`}
               >
@@ -153,7 +153,7 @@ export default function ProfilePage() {
                 onClick={() => setActiveTab('items')}
                 className={`px-6 py-2 rounded-lg font-medium transition-colors ${
                   activeTab === 'items'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-primary text-white'
                     : 'bg-white text-gray-700 hover:bg-gray-50'
                 }`}
               >
@@ -169,10 +169,10 @@ export default function ProfilePage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm text-gray-600 mb-1">Total Items Reported</p>
-                        <p className="text-3xl font-bold text-indigo-600">{userStats.itemsReported}</p>
+                        <p className="text-3xl font-bold text-primary">{userStats.itemsReported}</p>
                       </div>
                       <svg
-                        className="w-12 h-12 text-indigo-200"
+                        className="w-12 h-12 text-green-200"
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -212,12 +212,12 @@ export default function ProfilePage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm text-gray-600 mb-1">Contribution Points</p>
-                        <p className="text-3xl font-bold text-purple-600">
+                        <p className="text-3xl font-bold text-primary">
                           {userStats.contributionPoints}
                         </p>
                       </div>
                       <svg
-                        className="w-12 h-12 text-purple-200"
+                        className="w-12 h-12 text-green-200"
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >

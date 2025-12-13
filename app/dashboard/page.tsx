@@ -22,18 +22,23 @@ export default function DashboardPage() {
 
   const fetchDashboardData = async () => {
     try {
+      // Fetch all data in parallel for better performance
       const [itemsResponse, userItemsResponse, statsResponse] = await Promise.all([
-        fetch('/api/items?status=active'),
-        fetch('/api/users/me/items'),
+        fetch('/api/items?status=active&limit=6'), // Limit items on server side
+        fetch('/api/users/me/items?limit=3'), // Limit user items on server side
         fetch('/api/users/me'),
       ]);
 
-      const itemsData = await itemsResponse.json();
-      const userItemsData = await userItemsResponse.json();
-      const statsData = await statsResponse.json();
+      // Process responses as they complete
+      const [itemsData, userItemsData, statsData] = await Promise.all([
+        itemsResponse.json(),
+        userItemsResponse.json(),
+        statsResponse.json(),
+      ]);
 
+      // Update state as data arrives
       if (itemsResponse.ok) {
-        setRecentItems(itemsData.slice(0, 6)); // Show only 6 recent items
+        setRecentItems(itemsData.slice(0, 6));
       }
       if (userItemsResponse.ok) {
         setUserItems(userItemsData);
@@ -48,20 +53,26 @@ export default function DashboardPage() {
     }
   };
 
-  if (loading) {
+  if (loading && !stats) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-white">
         <Navbar />
-        <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          <div className="animate-pulse space-y-8">
+            <div className="h-8 bg-gray-200 rounded w-1/3"></div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-gray-200 rounded-lg h-24"></div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <Navbar />
 
       <div className="max-w-7xl mx-auto px-4 py-8">
@@ -102,10 +113,10 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Points</p>
-                  <p className="text-2xl font-bold text-purple-600">{stats.contributionPoints}</p>
+                  <p className="text-2xl font-bold text-primary">{stats.contributionPoints}</p>
                 </div>
                 <svg
-                  className="w-10 h-10 text-purple-200"
+                  className="w-10 h-10 text-green-200"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -122,10 +133,10 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Items Reported</p>
-                  <p className="text-2xl font-bold text-indigo-600">{stats.itemsReported}</p>
+                  <p className="text-2xl font-bold text-primary-light">{stats.itemsReported}</p>
                 </div>
                 <svg
-                  className="w-10 h-10 text-indigo-200"
+                  className="w-10 h-10 text-green-200"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -186,7 +197,7 @@ export default function DashboardPage() {
 
           <Link
             href="/items?type=found"
-            className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg shadow-md p-6 hover:shadow-xl transition-shadow"
+            className="bg-gradient-to-br from-primary-light to-primary text-white rounded-lg shadow-md p-6 hover:shadow-xl transition-shadow"
           >
             <svg
               className="w-12 h-12 mb-4"
@@ -202,12 +213,12 @@ export default function DashboardPage() {
               />
             </svg>
             <h3 className="text-xl font-semibold mb-2">Browse Found Items</h3>
-            <p className="text-blue-100 text-sm">Search for your lost belongings</p>
+            <p className="text-green-100 text-sm">Search for your lost belongings</p>
           </Link>
 
           <Link
             href="/leaderboard"
-            className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-lg shadow-md p-6 hover:shadow-xl transition-shadow"
+            className="bg-gradient-to-br from-primary-dark to-primary text-white rounded-lg shadow-md p-6 hover:shadow-xl transition-shadow"
           >
             <svg
               className="w-12 h-12 mb-4"
@@ -223,7 +234,7 @@ export default function DashboardPage() {
               />
             </svg>
             <h3 className="text-xl font-semibold mb-2">View Leaderboard</h3>
-            <p className="text-purple-100 text-sm">See top contributors</p>
+            <p className="text-green-100 text-sm">See top contributors</p>
           </Link>
         </div>
 
@@ -233,7 +244,7 @@ export default function DashboardPage() {
             <h2 className="text-2xl font-bold text-gray-800">Your Recent Items</h2>
             <Link
               href="/profile?tab=items"
-              className="text-indigo-600 hover:text-indigo-700 font-medium text-sm"
+              className="text-primary hover:text-primary-dark font-medium text-sm"
             >
               View All →
             </Link>
@@ -256,7 +267,7 @@ export default function DashboardPage() {
               <p className="text-gray-600 mb-4">You haven't reported any items yet.</p>
               <Link
                 href="/items/report"
-                className="inline-block px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                className="inline-block px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
               >
                 Report Your First Item
               </Link>
@@ -276,7 +287,7 @@ export default function DashboardPage() {
             <h2 className="text-2xl font-bold text-gray-800">Recent Community Items</h2>
             <Link
               href="/items"
-              className="text-indigo-600 hover:text-indigo-700 font-medium text-sm"
+              className="text-primary hover:text-primary-dark font-medium text-sm"
             >
               Browse All →
             </Link>
