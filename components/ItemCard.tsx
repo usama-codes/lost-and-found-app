@@ -30,7 +30,7 @@ export default function ItemCard({ item }: ItemCardProps) {
   return (
     <Link
       href={`/items/${item._id}`}
-      className="block glass rounded-2xl shadow-lg hover:shadow-2xl transition-all overflow-hidden border border-white/20 transform hover:scale-[1.02] hover:-translate-y-1 duration-300"
+      className="block card hover:shadow-md transition-all duration-200 overflow-hidden group"
     >
       <div className="relative">
         {item.images.length > 0 ? (
@@ -40,9 +40,9 @@ export default function ItemCard({ item }: ItemCardProps) {
             className="w-full h-48 object-cover"
           />
         ) : (
-          <div className="w-full h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+          <div className="w-full h-48 bg-gray-200 flex items-center justify-center">
             <svg
-              className="w-16 h-16 text-gray-300"
+              className="w-16 h-16 text-gray-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -56,19 +56,17 @@ export default function ItemCard({ item }: ItemCardProps) {
             </svg>
           </div>
         )}
-        <div className="absolute top-3 left-3">
+        <div className="absolute top-2 left-2">
           <span
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold text-white shadow-lg backdrop-blur-sm ${
-              item.type === "found"
-                ? "bg-gradient-to-r from-green-500 to-emerald-600"
-                : "bg-gradient-to-r from-red-500 to-rose-600"
+            className={`px-3 py-1 rounded-full text-xs font-semibold text-white ${
+              item.type === "found" ? "bg-green-600" : "bg-red-600"
             }`}
           >
             {item.type === "found" ? "Found" : "Lost"}
           </span>
         </div>
-        <div className="absolute top-3 right-3">
-          <span className="px-3 py-1.5 rounded-full text-xs font-semibold glass-dark text-gray-700 shadow-lg">
+        <div className="absolute top-2 right-2">
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white text-gray-700">
             {item.category}
           </span>
         </div>

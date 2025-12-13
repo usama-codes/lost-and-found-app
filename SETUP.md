@@ -19,7 +19,7 @@ npm install
 1. Create a free account at https://www.mongodb.com/cloud/atlas
 2. Create a new cluster
 3. Get your connection string
-4. **IMPORTANT: Whitelist your IP address** (see detailed instructions below)
+4. Whitelist your IP address or use `0.0.0.0/0` for all IPs (development only)
 
 ## Step 3: Configure Environment Variables
 
@@ -69,51 +69,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### MongoDB Connection Issues
 
-**Error: "MongooseServerSelectionError" or "Could not connect to any servers"**
-- Make sure MongoDB is running (for local MongoDB)
+**Error: "MongooseServerSelectionError"**
+- Make sure MongoDB is running
 - Check your connection string in `.env.local`
-- **For Atlas: Verify IP whitelist settings** (see detailed steps below)
-
-#### How to Whitelist Your IP in MongoDB Atlas:
-
-1. **Log in to MongoDB Atlas** (https://cloud.mongodb.com)
-2. **Navigate to Network Access:**
-   - Click on your project
-   - In the left sidebar, click **"Network Access"** (under Security)
-3. **Add Your IP Address:**
-   - Click the **"Add IP Address"** button (green button)
-   - You have two options:
-     
-     **Option A: Add Your Current IP (Recommended for Development)**
-     - Click **"Add Current IP Address"** button
-     - This automatically detects and adds your current IP
-     - Click **"Confirm"**
-     
-     **Option B: Allow Access from Anywhere (Development Only - NOT for Production)**
-     - Click **"Add IP Address"**
-     - Enter `0.0.0.0/0` in the IP Address field
-     - Add a comment like "Development - Allow all IPs"
-     - Click **"Confirm"**
-     - ⚠️ **Warning:** Only use this for development. Never use `0.0.0.0/0` in production!
-4. **Wait for Activation:**
-   - The IP address will show as "Pending" for a few seconds
-   - Once it shows "Active", you can connect
-5. **Verify Your Connection String:**
-   - Go to **"Database"** → **"Connect"** → **"Connect your application"**
-   - Copy the connection string
-   - Make sure it's in your `.env.local` file as `MONGODB_URI`
-   - Replace `<password>` with your database user password
-   - Replace `<dbname>` with your database name (e.g., `lost-and-found-hub`)
-
-#### Find Your Current IP Address:
-- Visit: https://whatismyipaddress.com/
-- Copy your IPv4 address
-- Add it manually in Atlas if "Add Current IP Address" doesn't work
-
-#### Common Issues:
-- **IP Changed:** If you're on a dynamic IP (home network), your IP may change. You'll need to update the whitelist.
-- **VPN:** If you're using a VPN, whitelist the VPN's IP address instead
-- **Multiple Locations:** If working from different locations, add all IPs or use `0.0.0.0/0` for development
+- For Atlas, verify IP whitelist settings
 
 ### Email Validation Issues
 

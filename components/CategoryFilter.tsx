@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { CATEGORIES } from '@/lib/utils';
+import { CATEGORIES } from "@/lib/utils";
 
 interface CategoryFilterProps {
   selectedCategory: string;
@@ -14,11 +14,11 @@ export default function CategoryFilter({
   return (
     <div className="flex flex-wrap gap-2">
       <button
-        onClick={() => onCategoryChange('all')}
+        onClick={() => onCategoryChange("all")}
         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-          selectedCategory === 'all'
-            ? 'bg-primary text-white'
-            : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+          selectedCategory === "all"
+            ? "bg-primary text-white"
+            : "bg-white text-gray-700 border border-gray-300 hover:bg-secondary"
         }`}
       >
         All
@@ -29,8 +29,8 @@ export default function CategoryFilter({
           onClick={() => onCategoryChange(category)}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             selectedCategory === category
-              ? 'bg-primary text-white'
-              : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+              ? "bg-primary text-white"
+              : "bg-white text-gray-700 border border-gray-300 hover:bg-secondary"
           }`}
         >
           {category}
@@ -39,4 +39,3 @@ export default function CategoryFilter({
     </div>
   );
 }
-

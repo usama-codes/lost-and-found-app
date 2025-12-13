@@ -1,21 +1,19 @@
-import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import bcrypt from 'bcryptjs';
-import dbConnect from '@/lib/mongodb';
-import Item from '@/models/Item';
-import User from '@/models/User';
-import { authOptions } from '@/lib/auth';
-import { calculateBadge } from '@/lib/utils';
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import bcrypt from "bcryptjs";
+import dbConnect from "@/lib/mongodb";
+import Item from "@/models/Item";
+import User from "@/models/User";
+import { authOptions } from "@/lib/auth";
+import { calculateBadge } from "@/lib/utils";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const type = searchParams.get('type');
-    const category = searchParams.get('category');
-    const search = searchParams.get('search');
-    const status = searchParams.get('status') || 'active';
-    const limit = parseInt(searchParams.get('limit') || '100');
-    const skip = parseInt(searchParams.get('skip') || '0');
+    const type = searchParams.get("type");
+    const category = searchParams.get("category");
+    const search = searchParams.get("search");
+    const status = searchParams.get("status") || "active";
 
     await dbConnect();
 
@@ -25,38 +23,40 @@ export async function GET(request: Request) {
       query.type = type;
     }
 
-    if (category && category !== 'all') {
+    if (category && category !== "all") {
       query.category = category;
     }
 
     if (search) {
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
+        { title: { $regex: search, $options: "i" } },
+        { description: { $regex: search, $options: "i" } },
       ];
     }
 
+    const limit = parseInt(searchParams.get("limit") || "100");
+    const skip = parseInt(searchParams.get("skip") || "0");
+
     // Optimize query: select only needed fields, limit results, use indexes
     const items = await Item.find(query)
-      .select('-verificationAnswer -claimAttempts') // Exclude large/sensitive fields
-      .populate('reportedBy', 'name badge')
+      .select("-verificationAnswer -claimAttempts") // Exclude large/sensitive fields
+      .populate("reportedBy", "name badge")
       .sort({ createdAt: -1 })
       .limit(Math.min(limit, 100)) // Cap at 100 items
       .skip(skip)
       .lean();
 
-    // Return array directly for backward compatibility
-    // Exclude verification answers
-    const sanitizedItems = items.map(item => ({
+    // Don't send verification answers to client
+    const sanitizedItems = items.map((item) => ({
       ...item,
       verificationAnswer: undefined,
     }));
 
     return NextResponse.json(sanitizedItems);
   } catch (error: any) {
-    console.error('Error fetching items:', error);
+    console.error("Error fetching items:", error);
     return NextResponse.json(
-      { error: 'Failed to fetch items' },
+      { error: "Failed to fetch items" },
       { status: 500 }
     );
   }
@@ -67,10 +67,7 @@ export async function POST(request: Request) {
     const session = await getServerSession(authOptions);
 
     if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const {
@@ -88,7 +85,7 @@ export async function POST(request: Request) {
     // Validation
     if (!type || !title || !description || !category || !location || !date) {
       return NextResponse.json(
-        { error: 'All required fields must be provided' },
+        { error: "All required fields must be provided" },
         { status: 400 }
       );
     }
@@ -98,7 +95,10 @@ export async function POST(request: Request) {
     // Hash verification answer if provided
     let hashedAnswer;
     if (verificationAnswer) {
-      hashedAnswer = await bcrypt.hash(verificationAnswer.toLowerCase().trim(), 10);
+      hashedAnswer = await bcrypt.hash(
+        verificationAnswer.toLowerCase().trim(),
+        10
+      );
     }
 
     // Create item
@@ -119,9 +119,9 @@ export async function POST(request: Request) {
     const user = await User.findById((session.user as any).id);
     if (user) {
       user.itemsReported += 1;
-      
+
       // Add points based on item type
-      if (type === 'found') {
+      if (type === "found") {
         user.contributionPoints += 1;
       } else {
         user.contributionPoints += 0.5;
@@ -134,15 +134,14 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { message: 'Item reported successfully', item },
+      { message: "Item reported successfully", item },
       { status: 201 }
     );
   } catch (error: any) {
-    console.error('Error creating item:', error);
+    console.error("Error creating item:", error);
     return NextResponse.json(
-      { error: error.message || 'Failed to create item' },
+      { error: error.message || "Failed to create item" },
       { status: 500 }
     );
   }
 }
-

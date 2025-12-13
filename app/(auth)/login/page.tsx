@@ -1,24 +1,22 @@
 "use client";
 
-import { useState } from 'react';
-import { signIn } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { useState } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
@@ -29,70 +27,50 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        if (result.error.includes("No user found")) {
-          setError("Email not registered. Please create an account.");
-        } else if (result.error.includes("Invalid password")) {
-          setError("Invalid credentials. Please check your email and password.");
-        } else {
-          setError(result.error || "Invalid credentials");
-        }
+        setError(result.error);
       } else {
         router.push("/dashboard");
         router.refresh();
       }
     } catch (error) {
-      setError("An unexpected error occurred. Please try again.");
+      setError("An unexpected error occurred");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white px-4">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 border border-gray-200">
-        <div className="text-center mb-8">
-          <div className="inline-block p-3 bg-primary rounded-lg mb-4">
-            <svg
-              className="w-8 h-8 text-white"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <h1 className="text-3xl font-bold text-gray-800">
+    <div className="min-h-screen flex items-center justify-center bg-white px-4 py-12">
+      <div className="max-w-md w-full bg-white rounded-lg shadow-sm border border-gray-100 p-10">
+        <div className="text-center mb-10">
+          <h1 className="text-4xl font-bold text-gray-900 mb-2">
             Welcome Back
           </h1>
-          <p className="text-gray-600 mt-2">Sign in to your account</p>
+          <p className="text-gray-600 font-light">Sign in to your account</p>
         </div>
 
-        {success && (
-          <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
-            Account created successfully! Please sign in with your credentials.
-          </div>
-        )}
-
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="email"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               University Email
             </label>
             <input
               type="email"
               id="email"
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              onChange={(e) =>
+                setFormData({ ...formData, email: e.target.value })
+              }
+              className="input-field"
               placeholder="your.email@university.edu"
               required
             />
@@ -109,8 +87,10 @@ export default function LoginPage() {
               type="password"
               id="password"
               value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+              onChange={(e) =>
+                setFormData({ ...formData, password: e.target.value })
+              }
+              className="input-field"
               placeholder="••••••••"
               required
             />
@@ -119,19 +99,19 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-primary text-white rounded-lg hover:bg-primary-dark transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+            className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-gray-600">
+        <p className="mt-8 text-center text-gray-600">
           Don't have an account?{" "}
           <Link
             href="/register"
-            className="text-primary hover:underline font-semibold"
+            className="text-primary hover:text-primary-dark font-semibold transition-colors"
           >
-            Create an Account
+            Register
           </Link>
         </p>
       </div>

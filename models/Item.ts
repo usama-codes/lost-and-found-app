@@ -1,4 +1,4 @@
-import mongoose, { Schema, Model, Document } from 'mongoose';
+import mongoose, { Schema, Model, Document } from "mongoose";
 
 interface IClaimAttempt {
   userId: mongoose.Types.ObjectId;
@@ -8,7 +8,7 @@ interface IClaimAttempt {
 }
 
 export interface IItem extends Document {
-  type: 'lost' | 'found';
+  type: "lost" | "found";
   title: string;
   description: string;
   category: string;
@@ -16,7 +16,7 @@ export interface IItem extends Document {
   location: string;
   date: Date;
   reportedBy: mongoose.Types.ObjectId;
-  status: 'active' | 'claimed' | 'resolved';
+  status: "active" | "claimed" | "resolved";
   verificationQuestion?: string;
   verificationAnswer?: string;
   claimAttempts: IClaimAttempt[];
@@ -26,7 +26,7 @@ export interface IItem extends Document {
 const ClaimAttemptSchema = new Schema({
   userId: {
     type: Schema.Types.ObjectId,
-    ref: 'User',
+    ref: "User",
     required: true,
   },
   answer: {
@@ -46,23 +46,23 @@ const ClaimAttemptSchema = new Schema({
 const ItemSchema = new Schema<IItem>({
   type: {
     type: String,
-    enum: ['lost', 'found'],
-    required: [true, 'Type is required'],
+    enum: ["lost", "found"],
+    required: [true, "Type is required"],
     index: true,
   },
   title: {
     type: String,
-    required: [true, 'Title is required'],
-    index: 'text',
+    required: [true, "Title is required"],
+    index: "text",
   },
   description: {
     type: String,
-    required: [true, 'Description is required'],
-    index: 'text',
+    required: [true, "Description is required"],
+    index: "text",
   },
   category: {
     type: String,
-    required: [true, 'Category is required'],
+    required: [true, "Category is required"],
     index: true,
   },
   images: {
@@ -71,22 +71,22 @@ const ItemSchema = new Schema<IItem>({
   },
   location: {
     type: String,
-    required: [true, 'Location is required'],
+    required: [true, "Location is required"],
   },
   date: {
     type: Date,
-    required: [true, 'Date is required'],
+    required: [true, "Date is required"],
   },
   reportedBy: {
     type: Schema.Types.ObjectId,
-    ref: 'User',
+    ref: "User",
     required: true,
     index: true,
   },
   status: {
     type: String,
-    enum: ['active', 'claimed', 'resolved'],
-    default: 'active',
+    enum: ["active", "claimed", "resolved"],
+    default: "active",
     index: true,
   },
   verificationQuestion: {
@@ -112,7 +112,7 @@ ItemSchema.index({ status: 1, type: 1, createdAt: -1 });
 ItemSchema.index({ status: 1, category: 1, createdAt: -1 });
 ItemSchema.index({ reportedBy: 1, createdAt: -1 });
 
-const Item: Model<IItem> = mongoose.models.Item || mongoose.model<IItem>('Item', ItemSchema);
+const Item: Model<IItem> =
+  mongoose.models.Item || mongoose.model<IItem>("Item", ItemSchema);
 
 export default Item;
-

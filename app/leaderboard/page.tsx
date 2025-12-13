@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import Navbar from '@/components/Navbar';
-import { getBadgeColor } from '@/lib/utils';
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+import Navbar from "@/components/Navbar";
+import { getBadgeColor } from "@/lib/utils";
 
 export default function LeaderboardPage() {
   const { data: session } = useSession();
@@ -16,14 +16,14 @@ export default function LeaderboardPage() {
 
   const fetchLeaderboard = async () => {
     try {
-      const response = await fetch('/api/leaderboard');
+      const response = await fetch("/api/leaderboard");
       const data = await response.json();
 
       if (response.ok) {
         setLeaderboard(data);
       }
     } catch (error) {
-      console.error('Error fetching leaderboard:', error);
+      console.error("Error fetching leaderboard:", error);
     } finally {
       setLoading(false);
     }
@@ -70,13 +70,15 @@ export default function LeaderboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <Navbar />
 
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-800 mb-4">🏆 Leaderboard</h1>
-          <p className="text-gray-600">
+      <div className="max-w-4xl mx-auto px-4 py-12">
+        <div className="text-center mb-16">
+          <h1 className="text-5xl font-bold text-gray-900 mb-4">
+            🏆 Leaderboard
+          </h1>
+          <p className="text-lg text-gray-600 font-light">
             Top contributors making a difference in our community
           </p>
         </div>
@@ -92,14 +94,18 @@ export default function LeaderboardPage() {
                     {getRankIcon(2)}
                   </div>
                   <div
-                    className={`text-3xl font-bold mb-2 ${getBadgeColor(leaderboard[1].badge).split(' ')[0]}`}
+                    className={`text-3xl font-bold mb-2 ${
+                      getBadgeColor(leaderboard[1].badge).split(" ")[0]
+                    }`}
                   >
                     {leaderboard[1].badge.toUpperCase()}
                   </div>
                   <h3 className="font-bold text-gray-800 text-lg mb-1">
                     {leaderboard[1].name}
                   </h3>
-                  <p className="text-2xl font-bold text-gray-700">{leaderboard[1].contributionPoints}</p>
+                  <p className="text-2xl font-bold text-gray-700">
+                    {leaderboard[1].contributionPoints}
+                  </p>
                   <p className="text-sm text-gray-600">points</p>
                 </div>
                 <div className="bg-gray-300 h-24 mt-4 rounded-t-lg"></div>
@@ -112,14 +118,18 @@ export default function LeaderboardPage() {
                     {getRankIcon(1)}
                   </div>
                   <div
-                    className={`text-4xl font-bold mb-2 ${getBadgeColor(leaderboard[0].badge).split(' ')[0]}`}
+                    className={`text-4xl font-bold mb-2 ${
+                      getBadgeColor(leaderboard[0].badge).split(" ")[0]
+                    }`}
                   >
                     {leaderboard[0].badge.toUpperCase()}
                   </div>
                   <h3 className="font-bold text-gray-800 text-xl mb-1">
                     {leaderboard[0].name}
                   </h3>
-                  <p className="text-3xl font-bold text-yellow-600">{leaderboard[0].contributionPoints}</p>
+                  <p className="text-3xl font-bold text-yellow-600">
+                    {leaderboard[0].contributionPoints}
+                  </p>
                   <p className="text-sm text-gray-600">points</p>
                 </div>
                 <div className="bg-yellow-400 h-32 mt-4 rounded-t-lg"></div>
@@ -132,14 +142,18 @@ export default function LeaderboardPage() {
                     {getRankIcon(3)}
                   </div>
                   <div
-                    className={`text-3xl font-bold mb-2 ${getBadgeColor(leaderboard[2].badge).split(' ')[0]}`}
+                    className={`text-3xl font-bold mb-2 ${
+                      getBadgeColor(leaderboard[2].badge).split(" ")[0]
+                    }`}
                   >
                     {leaderboard[2].badge.toUpperCase()}
                   </div>
                   <h3 className="font-bold text-gray-800 text-lg mb-1">
                     {leaderboard[2].name}
                   </h3>
-                  <p className="text-2xl font-bold text-orange-600">{leaderboard[2].contributionPoints}</p>
+                  <p className="text-2xl font-bold text-orange-600">
+                    {leaderboard[2].contributionPoints}
+                  </p>
                   <p className="text-sm text-gray-600">points</p>
                 </div>
                 <div className="bg-orange-400 h-20 mt-4 rounded-t-lg"></div>
@@ -149,9 +163,9 @@ export default function LeaderboardPage() {
         )}
 
         {/* Full Leaderboard Table */}
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-          <div className="bg-primary px-6 py-4">
-            <h2 className="text-xl font-bold text-white">All Contributors</h2>
+        <div className="card overflow-hidden p-0">
+          <div className="bg-primary px-8 py-6">
+            <h2 className="text-2xl font-bold text-white">All Contributors</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -179,12 +193,13 @@ export default function LeaderboardPage() {
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {leaderboard.map((user, index) => {
-                  const isCurrentUser = session && (session.user as any).id === user._id;
+                  const isCurrentUser =
+                    session && (session.user as any).id === user._id;
                   return (
                     <tr
                       key={user._id}
                       className={`hover:bg-gray-50 transition-colors ${
-                        isCurrentUser ? 'bg-green-50' : ''
+                        isCurrentUser ? "bg-primary-50" : ""
                       }`}
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -198,7 +213,7 @@ export default function LeaderboardPage() {
                             <div className="text-sm font-medium text-gray-900">
                               {user.name}
                               {isCurrentUser && (
-                                <span className="ml-2 px-2 py-1 text-xs bg-green-100 text-primary rounded">
+                                <span className="ml-2 px-2 py-1 text-xs bg-primary-100 text-primary rounded">
                                   You
                                 </span>
                               )}
@@ -209,11 +224,11 @@ export default function LeaderboardPage() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
                           className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            user.badge === 'gold'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : user.badge === 'silver'
-                              ? 'bg-gray-100 text-gray-800'
-                              : 'bg-orange-100 text-orange-800'
+                            user.badge === "gold"
+                              ? "bg-yellow-100 text-yellow-800"
+                              : user.badge === "silver"
+                              ? "bg-gray-100 text-gray-800"
+                              : "bg-orange-100 text-orange-800"
                           }`}
                         >
                           {user.badge.toUpperCase()}
@@ -225,10 +240,14 @@ export default function LeaderboardPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{user.itemsReported}</div>
+                        <div className="text-sm text-gray-900">
+                          {user.itemsReported}
+                        </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{user.successfulMatches}</div>
+                        <div className="text-sm text-gray-900">
+                          {user.successfulMatches}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -247,4 +266,3 @@ export default function LeaderboardPage() {
     </div>
   );
 }
-

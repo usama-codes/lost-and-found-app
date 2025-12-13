@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import Navbar from '@/components/Navbar';
-import BadgeDisplay from '@/components/BadgeDisplay';
-import ItemCard from '@/components/ItemCard';
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+import Navbar from "@/components/Navbar";
+import BadgeDisplay from "@/components/BadgeDisplay";
+import ItemCard from "@/components/ItemCard";
 
 export default function ProfilePage() {
   const { data: session } = useSession();
   const [userStats, setUserStats] = useState<any>(null);
   const [userItems, setUserItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'items' | 'stats'>('stats');
+  const [activeTab, setActiveTab] = useState<"items" | "stats">("stats");
 
   useEffect(() => {
     if (session) {
@@ -22,8 +22,8 @@ export default function ProfilePage() {
   const fetchUserData = async () => {
     try {
       const [statsResponse, itemsResponse] = await Promise.all([
-        fetch('/api/users/me'),
-        fetch('/api/users/me/items'),
+        fetch("/api/users/me"),
+        fetch("/api/users/me/items"),
       ]);
 
       const statsData = await statsResponse.json();
@@ -36,7 +36,7 @@ export default function ProfilePage() {
         setUserItems(itemsData);
       }
     } catch (error) {
-      console.error('Error fetching user data:', error);
+      console.error("Error fetching user data:", error);
     } finally {
       setLoading(false);
     }
@@ -66,16 +66,19 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-gray-800 mb-8">My Profile</h1>
+      <div className="max-w-7xl mx-auto px-4 py-12">
+        <h1 className="text-4xl font-bold text-gray-900 mb-3">My Profile</h1>
+        <p className="text-lg text-gray-600 mb-10 font-light">
+          Manage your account and view your contributions
+        </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* User Info Card */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow-md p-6">
+            <div className="card">
               <div className="text-center mb-6">
                 <BadgeDisplay
                   badge={userStats.badge}
@@ -86,49 +89,65 @@ export default function ProfilePage() {
 
               <div className="border-t pt-4 space-y-3">
                 <div>
-                  <span className="text-sm font-semibold text-gray-700">Name:</span>
+                  <span className="text-sm font-semibold text-gray-700">
+                    Name:
+                  </span>
                   <p className="text-gray-900">{userStats.name}</p>
                 </div>
                 <div>
-                  <span className="text-sm font-semibold text-gray-700">Email:</span>
+                  <span className="text-sm font-semibold text-gray-700">
+                    Email:
+                  </span>
                   <p className="text-gray-900 text-sm">{userStats.email}</p>
                 </div>
                 <div>
-                  <span className="text-sm font-semibold text-gray-700">WhatsApp:</span>
+                  <span className="text-sm font-semibold text-gray-700">
+                    WhatsApp:
+                  </span>
                   <p className="text-gray-900">{userStats.whatsappNumber}</p>
                 </div>
               </div>
 
               <div className="mt-6 pt-6 border-t">
-                <h3 className="font-semibold text-gray-800 mb-3">Badge Progression</h3>
+                <h3 className="font-semibold text-gray-800 mb-3">
+                  Badge Progression
+                </h3>
                 <div className="space-y-2">
                   <div>
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-orange-600 font-semibold">Bronze</span>
+                      <span className="text-orange-600 font-semibold">
+                        Bronze
+                      </span>
                       <span className="text-gray-500">0-9 pts</span>
                     </div>
                   </div>
                   <div>
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-gray-400 font-semibold">Silver</span>
+                      <span className="text-gray-400 font-semibold">
+                        Silver
+                      </span>
                       <span className="text-gray-500">10-24 pts</span>
                     </div>
                   </div>
                   <div>
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-yellow-500 font-semibold">Gold</span>
+                      <span className="text-yellow-500 font-semibold">
+                        Gold
+                      </span>
                       <span className="text-gray-500">25+ pts</span>
                     </div>
                   </div>
                 </div>
-                {userStats.badge === 'bronze' && (
+                {userStats.badge === "bronze" && (
                   <p className="mt-3 text-xs text-gray-600">
-                    {10 - userStats.contributionPoints} more points to reach Silver!
+                    {10 - userStats.contributionPoints} more points to reach
+                    Silver!
                   </p>
                 )}
-                {userStats.badge === 'silver' && (
+                {userStats.badge === "silver" && (
                   <p className="mt-3 text-xs text-gray-600">
-                    {25 - userStats.contributionPoints} more points to reach Gold!
+                    {25 - userStats.contributionPoints} more points to reach
+                    Gold!
                   </p>
                 )}
               </div>
@@ -140,21 +159,21 @@ export default function ProfilePage() {
             {/* Tabs */}
             <div className="flex gap-4 mb-6">
               <button
-                onClick={() => setActiveTab('stats')}
+                onClick={() => setActiveTab("stats")}
                 className={`px-6 py-2 rounded-lg font-medium transition-colors ${
-                  activeTab === 'stats'
-                    ? 'bg-primary text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-50'
+                  activeTab === "stats"
+                    ? "bg-primary text-white"
+                    : "bg-white text-gray-700 hover:bg-gray-50"
                 }`}
               >
                 Statistics
               </button>
               <button
-                onClick={() => setActiveTab('items')}
+                onClick={() => setActiveTab("items")}
                 className={`px-6 py-2 rounded-lg font-medium transition-colors ${
-                  activeTab === 'items'
-                    ? 'bg-primary text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-50'
+                  activeTab === "items"
+                    ? "bg-primary text-white"
+                    : "bg-white text-gray-700 hover:bg-gray-50"
                 }`}
               >
                 My Items ({userItems.length})
@@ -162,17 +181,21 @@ export default function ProfilePage() {
             </div>
 
             {/* Statistics Tab */}
-            {activeTab === 'stats' && (
+            {activeTab === "stats" && (
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-white rounded-lg shadow-md p-6">
+                  <div className="card">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Total Items Reported</p>
-                        <p className="text-3xl font-bold text-primary">{userStats.itemsReported}</p>
+                        <p className="text-sm text-gray-600 mb-1">
+                          Total Items Reported
+                        </p>
+                        <p className="text-3xl font-bold text-indigo-600">
+                          {userStats.itemsReported}
+                        </p>
                       </div>
                       <svg
-                        className="w-12 h-12 text-green-200"
+                        className="w-12 h-12 text-primary-200"
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -186,10 +209,12 @@ export default function ProfilePage() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow-md p-6">
+                  <div className="card">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Successful Matches</p>
+                        <p className="text-sm text-gray-600 mb-1">
+                          Successful Matches
+                        </p>
                         <p className="text-3xl font-bold text-green-600">
                           {userStats.successfulMatches}
                         </p>
@@ -208,16 +233,18 @@ export default function ProfilePage() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow-md p-6">
+                  <div className="card">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Contribution Points</p>
-                        <p className="text-3xl font-bold text-primary">
+                        <p className="text-sm text-gray-600 mb-1">
+                          Contribution Points
+                        </p>
+                        <p className="text-3xl font-bold text-purple-600">
                           {userStats.contributionPoints}
                         </p>
                       </div>
                       <svg
-                        className="w-12 h-12 text-green-200"
+                        className="w-12 h-12 text-purple-200"
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -226,22 +253,35 @@ export default function ProfilePage() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow-md p-6">
+                  <div className="card">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Current Badge</p>
-                        <p className="text-2xl font-bold capitalize" style={{
-                          color: userStats.badge === 'gold' ? '#EAB308' : 
-                                 userStats.badge === 'silver' ? '#9CA3AF' : '#EA580C'
-                        }}>
+                        <p className="text-sm text-gray-600 mb-1">
+                          Current Badge
+                        </p>
+                        <p
+                          className="text-2xl font-bold capitalize"
+                          style={{
+                            color:
+                              userStats.badge === "gold"
+                                ? "#EAB308"
+                                : userStats.badge === "silver"
+                                ? "#9CA3AF"
+                                : "#EA580C",
+                          }}
+                        >
                           {userStats.badge}
                         </p>
                       </div>
                       <svg
                         className="w-12 h-12"
                         style={{
-                          color: userStats.badge === 'gold' ? '#FEF3C7' : 
-                                 userStats.badge === 'silver' ? '#F3F4F6' : '#FFEDD5'
+                          color:
+                            userStats.badge === "gold"
+                              ? "#FEF3C7"
+                              : userStats.badge === "silver"
+                              ? "#F3F4F6"
+                              : "#FFEDD5",
                         }}
                         fill="currentColor"
                         viewBox="0 0 20 20"
@@ -256,23 +296,35 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-md p-6">
-                  <h3 className="text-lg font-semibold text-gray-800 mb-4">How Points Work</h3>
+                <div className="card">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                    How Points Work
+                  </h3>
                   <div className="space-y-2 text-sm text-gray-600">
                     <div className="flex items-center">
-                      <span className="font-semibold text-green-600 mr-2">+1</span>
+                      <span className="font-semibold text-green-600 mr-2">
+                        +1
+                      </span>
                       <span>Report a found item</span>
                     </div>
                     <div className="flex items-center">
-                      <span className="font-semibold text-blue-600 mr-2">+0.5</span>
+                      <span className="font-semibold text-blue-600 mr-2">
+                        +0.5
+                      </span>
                       <span>Report a lost item</span>
                     </div>
                     <div className="flex items-center">
-                      <span className="font-semibold text-purple-600 mr-2">+3</span>
-                      <span>Successful match (someone claims your found item)</span>
+                      <span className="font-semibold text-purple-600 mr-2">
+                        +3
+                      </span>
+                      <span>
+                        Successful match (someone claims your found item)
+                      </span>
                     </div>
                     <div className="flex items-center">
-                      <span className="font-semibold text-red-600 mr-2">-0.5</span>
+                      <span className="font-semibold text-red-600 mr-2">
+                        -0.5
+                      </span>
                       <span>Wrong verification answer</span>
                     </div>
                   </div>
@@ -281,7 +333,7 @@ export default function ProfilePage() {
             )}
 
             {/* Items Tab */}
-            {activeTab === 'items' && (
+            {activeTab === "items" && (
               <div>
                 {userItems.length === 0 ? (
                   <div className="bg-white rounded-lg shadow-md p-12 text-center">
@@ -298,7 +350,9 @@ export default function ProfilePage() {
                         d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
                       />
                     </svg>
-                    <p className="text-gray-600">You haven't reported any items yet.</p>
+                    <p className="text-gray-600">
+                      You haven't reported any items yet.
+                    </p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -315,4 +369,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-

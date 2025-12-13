@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
-import Navbar from '@/components/Navbar';
-import { getBadgeColor } from '@/lib/utils';
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import Navbar from "@/components/Navbar";
+import { getBadgeColor } from "@/lib/utils";
 
 export default function ItemDetailPage() {
   const params = useParams();
@@ -13,9 +13,9 @@ export default function ItemDetailPage() {
   const [item, setItem] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showClaimModal, setShowClaimModal] = useState(false);
-  const [verificationAnswer, setVerificationAnswer] = useState('');
+  const [verificationAnswer, setVerificationAnswer] = useState("");
   const [claiming, setClaiming] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetchItem();
@@ -30,21 +30,21 @@ export default function ItemDetailPage() {
         setItem(data);
       }
     } catch (error) {
-      console.error('Error fetching item:', error);
+      console.error("Error fetching item:", error);
     } finally {
       setLoading(false);
     }
   };
 
   const handleClaim = async () => {
-    setError('');
+    setError("");
     setClaiming(true);
 
     try {
       const response = await fetch(`/api/items/${params.id}/claim`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           answer: verificationAnswer,
@@ -54,16 +54,18 @@ export default function ItemDetailPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || 'Failed to claim item');
+        setError(data.error || "Failed to claim item");
         return;
       }
 
       // Show success message with WhatsApp number
-      alert(`Success! Contact ${data.reporterName} on WhatsApp: ${data.whatsappNumber}`);
+      alert(
+        `Success! Contact ${data.reporterName} on WhatsApp: ${data.whatsappNumber}`
+      );
       setShowClaimModal(false);
       fetchItem(); // Refresh item data
     } catch (error) {
-      setError('An unexpected error occurred');
+      setError("An unexpected error occurred");
     } finally {
       setClaiming(false);
     }
@@ -71,10 +73,10 @@ export default function ItemDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen bg-gray-50">
         <Navbar />
         <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
           <p className="mt-4 text-gray-600">Loading item...</p>
         </div>
       </div>
@@ -83,7 +85,7 @@ export default function ItemDetailPage() {
 
   if (!item) {
     return (
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen bg-gray-50">
         <Navbar />
         <div className="max-w-7xl mx-auto px-4 py-8 text-center">
           <p className="text-gray-600">Item not found</p>
@@ -92,26 +94,47 @@ export default function ItemDetailPage() {
     );
   }
 
-  const formattedDate = new Date(item.date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  const formattedDate = new Date(item.date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
   });
 
-  const isOwnItem = session && (session.user as any).id === item.reportedBy._id;
-  const canClaim = item.type === 'found' && !isOwnItem && item.status === 'active';
+  // Safe getters for reportedBy to prevent null reference errors
+  const reporter =
+    item?.reportedBy && typeof item.reportedBy === "object"
+      ? item.reportedBy
+      : null;
+  const reporterId = reporter?._id || reporter?.id || null;
+  const reporterName = reporter?.name || "Unknown";
+  const reporterBadge = reporter?.badge || "bronze";
+
+  const isOwnItem =
+    session && reporterId && (session.user as any).id === reporterId.toString();
+  const canClaim =
+    item.type === "found" && !isOwnItem && item.status === "active";
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-gray-50">
       <Navbar />
 
       <div className="max-w-4xl mx-auto px-4 py-8">
         <button
           onClick={() => router.back()}
-          className="mb-6 flex items-center text-primary hover:text-primary-dark"
+          className="mb-6 flex items-center text-primary hover:text-primary-dark transition-colors"
         >
-          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+          <svg
+            className="w-5 h-5 mr-2"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M15 19l-7-7 7-7"
+            />
           </svg>
           Back to Items
         </button>
@@ -133,8 +156,18 @@ export default function ItemDetailPage() {
             </div>
           ) : (
             <div className="w-full h-96 bg-gray-200 flex items-center justify-center">
-              <svg className="w-24 h-24 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              <svg
+                className="w-24 h-24 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
               </svg>
             </div>
           )}
@@ -145,20 +178,22 @@ export default function ItemDetailPage() {
               <div>
                 <span
                   className={`inline-block px-3 py-1 rounded-full text-sm font-semibold text-white mb-2 ${
-                    item.type === 'found' ? 'bg-green-600' : 'bg-red-600'
+                    item.type === "found" ? "bg-green-600" : "bg-red-600"
                   }`}
                 >
-                  {item.type === 'found' ? 'Found' : 'Lost'}
+                  {item.type === "found" ? "Found" : "Lost"}
                 </span>
-                <h1 className="text-3xl font-bold text-gray-800">{item.title}</h1>
+                <h1 className="text-3xl font-bold text-gray-800">
+                  {item.title}
+                </h1>
               </div>
               <span
                 className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                  item.status === 'active'
-                    ? 'bg-blue-100 text-blue-800'
-                    : item.status === 'claimed'
-                    ? 'bg-yellow-100 text-yellow-800'
-                    : 'bg-gray-100 text-gray-800'
+                  item.status === "active"
+                    ? "bg-blue-100 text-blue-800"
+                    : item.status === "claimed"
+                    ? "bg-yellow-100 text-yellow-800"
+                    : "bg-gray-100 text-gray-800"
                 }`}
               >
                 {item.status}
@@ -179,23 +214,36 @@ export default function ItemDetailPage() {
                 <span className="ml-2 text-gray-600">{formattedDate}</span>
               </div>
               <div>
-                <span className="font-semibold text-gray-700">Reported by:</span>
-                <span className={`ml-2 font-semibold ${getBadgeColor(item.reportedBy.badge).split(' ')[0]}`}>
-                  {item.reportedBy.name}
+                <span className="font-semibold text-gray-700">
+                  Reported by:
+                </span>
+                <span
+                  className={`ml-2 font-semibold ${
+                    getBadgeColor(reporterBadge).split(" ")[0]
+                  }`}
+                >
+                  {reporterName}
                 </span>
               </div>
             </div>
 
             <div className="mb-6">
-              <h2 className="text-lg font-semibold text-gray-800 mb-2">Description</h2>
-              <p className="text-gray-600 whitespace-pre-wrap">{item.description}</p>
+              <h2 className="text-lg font-semibold text-gray-800 mb-2">
+                Description
+              </h2>
+              <p className="text-gray-600 whitespace-pre-wrap">
+                {item.description}
+              </p>
             </div>
 
             {item.verificationQuestion && (
               <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <h3 className="font-semibold text-yellow-800 mb-1">Verification Required</h3>
+                <h3 className="font-semibold text-yellow-800 mb-1">
+                  Verification Required
+                </h3>
                 <p className="text-sm text-yellow-700">
-                  This item requires answering a verification question to claim it.
+                  This item requires answering a verification question to claim
+                  it.
                 </p>
               </div>
             )}
@@ -203,7 +251,7 @@ export default function ItemDetailPage() {
             {canClaim && (
               <button
                 onClick={() => setShowClaimModal(true)}
-                className="w-full py-3 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-semibold"
+                className="btn-primary w-full"
               >
                 Claim This Item
               </button>
@@ -220,7 +268,9 @@ export default function ItemDetailPage() {
         {/* All Images Gallery */}
         {item.images.length > 1 && (
           <div className="mt-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4">All Images</h2>
+            <h2 className="text-xl font-semibold text-gray-800 mb-4">
+              All Images
+            </h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {item.images.map((image: string, index: number) => (
                 <img
@@ -239,7 +289,9 @@ export default function ItemDetailPage() {
       {showClaimModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Claim Item</h2>
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">
+              Claim Item
+            </h2>
 
             {error && (
               <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -253,19 +305,22 @@ export default function ItemDetailPage() {
                   Please answer the verification question to claim this item:
                 </p>
                 <div className="mb-4 p-3 bg-gray-50 rounded border border-gray-200">
-                  <p className="font-semibold text-gray-800">{item.verificationQuestion}</p>
+                  <p className="font-semibold text-gray-800">
+                    {item.verificationQuestion}
+                  </p>
                 </div>
                 <input
                   type="text"
                   value={verificationAnswer}
                   onChange={(e) => setVerificationAnswer(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-gray-900 mb-4"
+                  className="input-field mb-4"
                   placeholder="Your answer"
                 />
               </>
             ) : (
               <p className="text-gray-600 mb-4">
-                Are you sure you want to claim this item? The reporter's WhatsApp number will be shared with you.
+                Are you sure you want to claim this item? The reporter's
+                WhatsApp number will be shared with you.
               </p>
             )}
 
@@ -273,8 +328,8 @@ export default function ItemDetailPage() {
               <button
                 onClick={() => {
                   setShowClaimModal(false);
-                  setVerificationAnswer('');
-                  setError('');
+                  setVerificationAnswer("");
+                  setError("");
                 }}
                 className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
               >
@@ -282,10 +337,12 @@ export default function ItemDetailPage() {
               </button>
               <button
                 onClick={handleClaim}
-                disabled={claiming || (item.verificationQuestion && !verificationAnswer)}
-                className="flex-1 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={
+                  claiming || (item.verificationQuestion && !verificationAnswer)
+                }
+                className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {claiming ? 'Claiming...' : 'Confirm'}
+                {claiming ? "Claiming..." : "Confirm"}
               </button>
             </div>
           </div>
@@ -294,4 +351,3 @@ export default function ItemDetailPage() {
     </div>
   );
 }
-

@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import Link from 'next/link';
-import Navbar from '@/components/Navbar';
-import ItemCard from '@/components/ItemCard';
-import { getBadgeColor } from '@/lib/utils';
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import ItemCard from "@/components/ItemCard";
+import { getBadgeColor } from "@/lib/utils";
 
 export default function DashboardPage() {
   const { data: session } = useSession();
@@ -22,23 +22,19 @@ export default function DashboardPage() {
 
   const fetchDashboardData = async () => {
     try {
-      // Fetch all data in parallel for better performance
-      const [itemsResponse, userItemsResponse, statsResponse] = await Promise.all([
-        fetch('/api/items?status=active&limit=6'), // Limit items on server side
-        fetch('/api/users/me/items?limit=3'), // Limit user items on server side
-        fetch('/api/users/me'),
-      ]);
+      const [itemsResponse, userItemsResponse, statsResponse] =
+        await Promise.all([
+          fetch("/api/items?status=active&limit=6"),
+          fetch("/api/users/me/items?limit=6"),
+          fetch("/api/users/me"),
+        ]);
 
-      // Process responses as they complete
-      const [itemsData, userItemsData, statsData] = await Promise.all([
-        itemsResponse.json(),
-        userItemsResponse.json(),
-        statsResponse.json(),
-      ]);
+      const itemsData = await itemsResponse.json();
+      const userItemsData = await userItemsResponse.json();
+      const statsData = await statsResponse.json();
 
-      // Update state as data arrives
       if (itemsResponse.ok) {
-        setRecentItems(itemsData.slice(0, 6));
+        setRecentItems(itemsData.slice(0, 6)); // Show only 6 recent items
       }
       if (userItemsResponse.ok) {
         setUserItems(userItemsData);
@@ -47,25 +43,19 @@ export default function DashboardPage() {
         setStats(statsData);
       }
     } catch (error) {
-      console.error('Error fetching dashboard data:', error);
+      console.error("Error fetching dashboard data:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading && !stats) {
+  if (loading) {
     return (
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen bg-gray-50">
         <Navbar />
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="animate-pulse space-y-8">
-            <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="bg-gray-200 rounded-lg h-24"></div>
-              ))}
-            </div>
-          </div>
+        <div className="max-w-7xl mx-auto px-4 py-8 text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          <p className="mt-4 text-gray-600">Loading dashboard...</p>
         </div>
       </div>
     );
@@ -75,13 +65,13 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-white">
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-4 py-12">
         {/* Welcome Section */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">
+        <div className="mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-3">
             Welcome back, {session?.user?.name}!
           </h1>
-          <p className="text-gray-600 mt-2">
+          <p className="text-lg text-gray-600 font-light">
             Here's what's happening in your Lost & Found community
           </p>
         </div>
@@ -89,12 +79,14 @@ export default function DashboardPage() {
         {/* Stats Cards */}
         {stats && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <div className="bg-white rounded-lg shadow-md p-6">
+            <div className="card">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Your Badge</p>
                   <p
-                    className={`text-2xl font-bold capitalize ${getBadgeColor(stats.badge).split(' ')[0]}`}
+                    className={`text-2xl font-bold capitalize ${
+                      getBadgeColor(stats.badge).split(" ")[0]
+                    }`}
                   >
                     {stats.badge}
                   </p>
@@ -109,14 +101,16 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-lg shadow-md p-6">
+            <div className="card">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Points</p>
-                  <p className="text-2xl font-bold text-primary">{stats.contributionPoints}</p>
+                  <p className="text-2xl font-bold text-primary">
+                    {stats.contributionPoints}
+                  </p>
                 </div>
                 <svg
-                  className="w-10 h-10 text-green-200"
+                  className="w-10 h-10 text-primary-200"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -129,14 +123,16 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-lg shadow-md p-6">
+            <div className="card">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Items Reported</p>
-                  <p className="text-2xl font-bold text-primary-light">{stats.itemsReported}</p>
+                  <p className="text-2xl font-bold text-primary">
+                    {stats.itemsReported}
+                  </p>
                 </div>
                 <svg
-                  className="w-10 h-10 text-green-200"
+                  className="w-10 h-10 text-primary-200"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -150,11 +146,13 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-lg shadow-md p-6">
+            <div className="card">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Matches</p>
-                  <p className="text-2xl font-bold text-green-600">{stats.successfulMatches}</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {stats.successfulMatches}
+                  </p>
                 </div>
                 <svg
                   className="w-10 h-10 text-green-200"
@@ -173,10 +171,10 @@ export default function DashboardPage() {
         )}
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           <Link
             href="/items/report"
-            className="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-lg shadow-md p-6 hover:shadow-xl transition-shadow"
+            className="bg-primary text-white rounded-lg shadow-sm p-8 hover:shadow-md transition-all hover:bg-primary-dark"
           >
             <svg
               className="w-12 h-12 mb-4"
@@ -192,12 +190,14 @@ export default function DashboardPage() {
               />
             </svg>
             <h3 className="text-xl font-semibold mb-2">Report Found Item</h3>
-            <p className="text-green-100 text-sm">Help reunite items with their owners</p>
+            <p className="text-primary-100 text-sm font-light">
+              Help reunite items with their owners
+            </p>
           </Link>
 
           <Link
             href="/items?type=found"
-            className="bg-gradient-to-br from-primary-light to-primary text-white rounded-lg shadow-md p-6 hover:shadow-xl transition-shadow"
+            className="bg-primary-light text-white rounded-lg shadow-sm p-8 hover:shadow-md transition-all hover:bg-primary"
           >
             <svg
               className="w-12 h-12 mb-4"
@@ -213,12 +213,14 @@ export default function DashboardPage() {
               />
             </svg>
             <h3 className="text-xl font-semibold mb-2">Browse Found Items</h3>
-            <p className="text-green-100 text-sm">Search for your lost belongings</p>
+            <p className="text-primary-100 text-sm font-light">
+              Search for your lost belongings
+            </p>
           </Link>
 
           <Link
             href="/leaderboard"
-            className="bg-gradient-to-br from-primary-dark to-primary text-white rounded-lg shadow-md p-6 hover:shadow-xl transition-shadow"
+            className="bg-primary-dark text-white rounded-lg shadow-sm p-8 hover:shadow-md transition-all hover:bg-primary"
           >
             <svg
               className="w-12 h-12 mb-4"
@@ -234,17 +236,21 @@ export default function DashboardPage() {
               />
             </svg>
             <h3 className="text-xl font-semibold mb-2">View Leaderboard</h3>
-            <p className="text-green-100 text-sm">See top contributors</p>
+            <p className="text-primary-100 text-sm font-light">
+              See top contributors
+            </p>
           </Link>
         </div>
 
         {/* Your Recent Items */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">Your Recent Items</h2>
+            <h2 className="text-2xl font-bold text-gray-800">
+              Your Recent Items
+            </h2>
             <Link
               href="/profile?tab=items"
-              className="text-primary hover:text-primary-dark font-medium text-sm"
+              className="text-primary hover:text-primary-dark transition-colors font-medium text-sm"
             >
               View All →
             </Link>
@@ -264,11 +270,10 @@ export default function DashboardPage() {
                   d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
                 />
               </svg>
-              <p className="text-gray-600 mb-4">You haven't reported any items yet.</p>
-              <Link
-                href="/items/report"
-                className="inline-block px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
-              >
+              <p className="text-gray-600 mb-4">
+                You haven't reported any items yet.
+              </p>
+              <Link href="/items/report" className="btn-primary">
                 Report Your First Item
               </Link>
             </div>
@@ -284,10 +289,12 @@ export default function DashboardPage() {
         {/* Recent Community Items */}
         <div>
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">Recent Community Items</h2>
+            <h2 className="text-2xl font-bold text-gray-800">
+              Recent Community Items
+            </h2>
             <Link
               href="/items"
-              className="text-primary hover:text-primary-dark font-medium text-sm"
+              className="text-primary hover:text-primary-dark transition-colors font-medium text-sm"
             >
               Browse All →
             </Link>
@@ -308,4 +315,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-

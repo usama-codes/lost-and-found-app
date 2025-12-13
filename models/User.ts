@@ -24,11 +24,11 @@ const UserSchema = new Schema<IUser>({
     unique: true,
     lowercase: true,
     validate: {
-      validator: function(email: string) {
-        return email.endsWith('.edu');
+      validator: function (email: string) {
+        return email.endsWith(".edu");
       },
-      message: 'Email must be a valid .edu address'
-    }
+      message: "Email must be a valid .edu address",
+    },
   },
   password: {
     type: String,
