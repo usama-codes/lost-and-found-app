@@ -1,15 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
-
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --primary-green: #1B5E20;
-  --primary-green-light: #2E7D32;
-  --primary-green-dark: #0D3E10;
+  --primary-green: #1b5e20;
+  --primary-green-light: #2e7d32;
+  --primary-green-dark: #0d3e10;
 }
 
 @media (prefers-color-scheme: dark) {
