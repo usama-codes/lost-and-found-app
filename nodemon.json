@@ -1,0 +1,23 @@
+{
+  "watch": [
+    "src",
+    "public",
+    "next.config.ts",
+    "tsconfig.json",
+    "package.json"
+  ],
+  "ext": "ts,tsx,js,jsx,json,css",
+  "ignore": [
+    "node_modules",
+    ".next",
+    "*.test.ts",
+    "*.test.tsx",
+    "*.spec.ts",
+    "*.spec.tsx"
+  ],
+  "exec": "next dev",
+  "env": {
+    "NODE_ENV": "development"
+  }
+}
+
