@@ -9,6 +9,8 @@ interface User {
   name?: string;
   role: "user" | "admin";
   whatsappNumber?: string;
+  whatsappNumberVerified?: boolean;
+  emailVerified?: boolean;
 }
 
 interface AuthContextType {

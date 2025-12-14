@@ -61,3 +61,47 @@ export function isAllowedDomain(email: string): boolean {
   return allowedDomains.some(d => domain === d.toLowerCase().trim());
 }
 
+/**
+ * Validates and normalizes Pakistani mobile numbers
+ * Accepts formats: +92XXXXXXXXXX, 92XXXXXXXXXX, 0XXXXXXXXXX
+ * Returns normalized format: +92XXXXXXXXXX
+ */
+export function validateAndNormalizeMobileNumber(phone: string): { valid: boolean; normalized?: string; error?: string } {
+  if (!phone || typeof phone !== 'string') {
+    return { valid: false, error: 'Phone number is required' };
+  }
+
+  // Remove all spaces, dashes, and parentheses
+  const cleaned = phone.replace(/[\s\-\(\)]/g, '');
+
+  // Check if it's a valid Pakistani mobile number
+  // Pakistani mobile numbers: 10 digits starting with 3 (after country code)
+  // Formats: +923001234567, 923001234567, 03001234567
+  let normalized: string;
+
+  if (cleaned.startsWith('+92')) {
+    // Format: +923001234567
+    normalized = cleaned;
+  } else if (cleaned.startsWith('92') && cleaned.length === 12) {
+    // Format: 923001234567
+    normalized = '+' + cleaned;
+  } else if (cleaned.startsWith('0') && cleaned.length === 11) {
+    // Format: 03001234567
+    normalized = '+92' + cleaned.substring(1);
+  } else {
+    return { valid: false, error: 'Invalid phone number format. Use +92XXXXXXXXXX, 92XXXXXXXXXX, or 0XXXXXXXXXX' };
+  }
+
+  // Validate the number (should be +92 followed by 10 digits starting with 3)
+  const numberPart = normalized.substring(3);
+  if (numberPart.length !== 10) {
+    return { valid: false, error: 'Phone number must be 10 digits after country code' };
+  }
+
+  if (!/^3\d{9}$/.test(numberPart)) {
+    return { valid: false, error: 'Pakistani mobile numbers must start with 3' };
+  }
+
+  return { valid: true, normalized };
+}
+

@@ -19,7 +19,7 @@ interface Item {
   _id: string;
   title: string;
   description: string;
-  status: "found" | "claimed" | "verified" | "returned" | "discarded";
+  status: "found" | "claimed" | "returned" | "discarded";
   location: string;
   submissionTime: string;
   originalImages?: string[];
@@ -36,7 +36,6 @@ interface Item {
 const statusColors = {
   found: "bg-blue-100 text-blue-800",
   claimed: "bg-yellow-100 text-yellow-800",
-  verified: "bg-purple-100 text-purple-800",
   returned: "bg-green-100 text-green-800",
   discarded: "bg-gray-100 text-gray-800",
 };
@@ -143,7 +142,6 @@ export default function ItemsPage() {
                 <option value="">All Statuses</option>
                 <option value="found">Found</option>
                 <option value="claimed">Claimed</option>
-                <option value="verified">Verified</option>
                 <option value="returned">Returned</option>
               </select>
             </div>

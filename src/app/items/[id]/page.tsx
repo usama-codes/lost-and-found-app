@@ -14,7 +14,7 @@ interface Item {
   _id: string;
   title: string;
   description: string;
-  status: "found" | "claimed" | "verified" | "returned" | "discarded";
+  status: "found" | "claimed" | "returned" | "discarded";
   location: string;
   submissionTime: string;
   originalImages: string[];
@@ -36,7 +36,6 @@ interface Item {
 const statusColors = {
   found: "bg-blue-100 text-blue-800",
   claimed: "bg-yellow-100 text-yellow-800",
-  verified: "bg-purple-100 text-purple-800",
   returned: "bg-green-100 text-green-800",
   discarded: "bg-gray-100 text-gray-800",
 };
@@ -44,7 +43,6 @@ const statusColors = {
 const statusLabels = {
   found: "Item Found",
   claimed: "Being Claimed",
-  verified: "Owner Verified",
   returned: "Returned to Owner",
   discarded: "Discarded",
 };
@@ -66,10 +64,12 @@ export default function ItemDetailPage() {
   } | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const isOwner = user && item && item.reporterId._id === user.id;
   const isClaimant = user && item && item.claimantId?._id === user.id;
   const isAdmin = user?.role === "admin";
+  const canMarkReturned = (isOwner || isClaimant || isAdmin) && item.status === "claimed";
 
   useEffect(() => {
     const fetchItem = async () => {
@@ -218,7 +218,7 @@ export default function ItemDetailPage() {
     setUpdatingStatus(true);
 
     const response = await api.patch<{ item: Item }>(
-      `/items/${params.id}/status`,
+      `/items/${params.id}`,
       { status: newStatus },
       token
     );
@@ -241,6 +241,42 @@ export default function ItemDetailPage() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!token) return;
+
+    // Confirmation dialog
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this item? This action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    setDeleting(true);
+
+    const response = await api.delete<{ message: string }>(
+      `/items/${params.id}`,
+      token
+    );
+
+    setDeleting(false);
+
+    if (response.success) {
+      addToast({
+        title: "Item Deleted",
+        description: "The item has been successfully deleted",
+        type: "success",
+      });
+      // Redirect to items list
+      router.push("/items");
+    } else {
+      addToast({
+        title: "Error",
+        description: response.error?.message || "Failed to delete item",
+        type: "error",
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--background)]">
@@ -255,12 +291,6 @@ export default function ItemDetailPage() {
   if (!item) {
     return null;
   }
-
-  const nextStatus: Record<string, string> = {
-    found: "claimed",
-    claimed: "verified",
-    verified: "returned",
-  };
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
@@ -470,6 +500,30 @@ export default function ItemDetailPage() {
               </Card>
             )}
 
+            {/* Claimant Actions - Mark as Returned */}
+            {isClaimant && item.status === "claimed" && (
+              <Card>
+                <CardHeader>
+                  <h3 className="font-semibold">Item Received?</h3>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-[var(--muted)]">
+                    If you have received this item, mark it as returned to complete the process.
+                  </p>
+                  <Button
+                    className="w-full"
+                    onClick={() => handleStatusUpdate("returned")}
+                    isLoading={updatingStatus}
+                  >
+                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    Mark as Returned
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Owner/Admin Actions */}
             {(isOwner || isAdmin) && (
               <Card>
@@ -477,19 +531,16 @@ export default function ItemDetailPage() {
                   <h3 className="font-semibold">Manage Item</h3>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {nextStatus[item.status] && (
-                    // Hide "claimed" status option for reporters - only allow verified, returned, discarded
-                    (!isOwner || nextStatus[item.status] !== "claimed") && (
-                      <Button
-                        className="w-full"
-                        onClick={() => handleStatusUpdate(nextStatus[item.status])}
-                        isLoading={updatingStatus}
-                      >
-                        Mark as {nextStatus[item.status].charAt(0).toUpperCase() + nextStatus[item.status].slice(1)}
-                      </Button>
-                    )
+                  {item.status === "claimed" && (
+                    <Button
+                      className="w-full"
+                      onClick={() => handleStatusUpdate("returned")}
+                      isLoading={updatingStatus}
+                    >
+                      Mark as Returned
+                    </Button>
                   )}
-                  {item.status === "verified" && (
+                  {item.status === "claimed" && (
                     <Button
                       variant="outline"
                       className="w-full"
@@ -500,13 +551,28 @@ export default function ItemDetailPage() {
                     </Button>
                   )}
                   {isOwner && (
-                    <Button
-                      variant="ghost"
-                      className="w-full"
-                      onClick={() => router.push(`/items/${item._id}/edit`)}
-                    >
-                      Edit Item Details
-                    </Button>
+                    <>
+                      <Button
+                        variant="ghost"
+                        className="w-full"
+                        onClick={() => router.push(`/items/${item._id}/edit`)}
+                      >
+                        Edit Item Details
+                      </Button>
+                      <div className="pt-2 border-t border-[var(--border)]">
+                        <Button
+                          variant="ghost"
+                          className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                          onClick={handleDelete}
+                          isLoading={deleting}
+                        >
+                          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                          Delete Item
+                        </Button>
+                      </div>
+                    </>
                   )}
                 </CardContent>
               </Card>

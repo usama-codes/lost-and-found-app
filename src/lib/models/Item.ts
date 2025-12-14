@@ -1,12 +1,11 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-export type ItemStatus = 'found' | 'claimed' | 'verified' | 'returned' | 'discarded';
+export type ItemStatus = 'found' | 'claimed' | 'returned' | 'discarded';
 
 export const STATUS_TRANSITIONS: Record<ItemStatus, ItemStatus[]> = {
   found: ['claimed'],
-  claimed: ['verified'],
-  verified: ['returned', 'discarded'],
+  claimed: ['returned', 'discarded'],
   returned: [],
   discarded: [],
 };
@@ -85,7 +84,7 @@ const itemSchema = new Schema<IItem>(
     // Mutable fields
     status: {
       type: String,
-      enum: ['found', 'claimed', 'verified', 'returned', 'discarded'],
+      enum: ['found', 'claimed', 'returned', 'discarded'],
       default: 'found',
     },
     claimantId: {

@@ -68,15 +68,9 @@ export async function PATCH(
 
     // Check authorization
     const isOwner = item.reporterId.toString() === user._id.toString();
+    const isClaimant = item.claimantId && item.claimantId.toString() === user._id.toString();
     const isAdmin = user.role === 'admin';
     
-    if (!isOwner && !isAdmin) {
-      return NextResponse.json(
-        { success: false, error: { code: 'FORBIDDEN', message: 'Not authorized to modify this item' } },
-        { status: 403 }
-      );
-    }
-
     const body = await request.json();
     const { title, description, securityQuestion, securityAnswer, status } = body;
 
@@ -87,6 +81,24 @@ export async function PATCH(
       if (status === 'claimed' && isOwner && !isAdmin) {
         return NextResponse.json(
           { success: false, error: { code: 'FORBIDDEN', message: 'You cannot mark your own item as claimed. Items are automatically marked as claimed when someone correctly answers the verification question.' } },
+          { status: 403 }
+        );
+      }
+
+      // Allow claimant to mark item as returned
+      if (status === 'returned') {
+        if (!isOwner && !isClaimant && !isAdmin) {
+          return NextResponse.json(
+            { success: false, error: { code: 'FORBIDDEN', message: 'Only the item reporter or claimant can mark this item as returned' } },
+            { status: 403 }
+          );
+        }
+      }
+
+      // For other status updates, require owner or admin
+      if (status !== 'returned' && !isOwner && !isAdmin) {
+        return NextResponse.json(
+          { success: false, error: { code: 'FORBIDDEN', message: 'Not authorized to modify this item' } },
           { status: 403 }
         );
       }

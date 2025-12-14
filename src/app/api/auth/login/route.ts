@@ -38,6 +38,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check if email is verified
+    if (!user.emailVerified) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: { 
+            code: 'EMAIL_NOT_VERIFIED', 
+            message: 'Please verify your email address before logging in. Check your inbox for the verification link.' 
+          } 
+        },
+        { status: 403 }
+      );
+    }
+
     // Generate token
     const token = generateToken(user);
 
@@ -50,6 +64,8 @@ export async function POST(request: NextRequest) {
           name: user.name,
           role: user.role,
           whatsappNumber: user.whatsappNumber,
+          whatsappNumberVerified: user.whatsappNumberVerified,
+          emailVerified: user.emailVerified,
         },
         token,
       },

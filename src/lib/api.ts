@@ -28,6 +28,35 @@ class ApiClient {
         headers,
       });
 
+      // Check if response is JSON
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        // Response is not JSON (likely HTML error page)
+        const text = await response.text();
+        // Only log in development to avoid cluttering production logs
+        if (process.env.NODE_ENV === 'development') {
+          console.error(`Non-JSON response (${response.status}):`, text.substring(0, 200));
+        }
+        
+        // Provide more specific error messages based on status code
+        let errorMessage = "Server error occurred";
+        if (response.status === 404) {
+          errorMessage = "API endpoint not found. Please check the URL.";
+        } else if (response.status === 500) {
+          errorMessage = "Internal server error. Please try again later.";
+        } else if (response.status >= 400 && response.status < 500) {
+          errorMessage = "Request failed. Please check your input and try again.";
+        }
+        
+        return {
+          success: false,
+          error: {
+            code: "INVALID_RESPONSE",
+            message: errorMessage,
+          },
+        };
+      }
+
       const data = await response.json();
 
       if (!response.ok) {
@@ -47,7 +76,7 @@ class ApiClient {
         success: false,
         error: {
           code: "NETWORK_ERROR",
-          message: "Failed to connect to server",
+          message: error instanceof Error ? error.message : "Failed to connect to server",
         },
       };
     }

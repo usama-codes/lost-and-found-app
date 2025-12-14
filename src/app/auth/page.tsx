@@ -21,6 +21,8 @@ export default function AuthPage() {
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [signupSuccess, setSignupSuccess] = useState(false);
+  const [signupEmail, setSignupEmail] = useState("");
   
   const router = useRouter();
   const { login } = useAuth();
@@ -52,14 +54,18 @@ export default function AuthPage() {
       : { email, password, name, whatsappNumber };
 
     const response = await api.post<{
-      user: {
+      user?: {
         id: string;
         email: string;
         name?: string;
         role: "user" | "admin";
         whatsappNumber?: string;
+        emailVerified?: boolean;
       };
-      token: string;
+      token?: string;
+      message?: string;
+      email?: string;
+      emailVerified?: boolean;
     }>(endpoint, body);
 
     setIsLoading(false);
@@ -70,13 +76,28 @@ export default function AuthPage() {
     }
 
     if (response.data) {
-      login(response.data.token, response.data.user);
-      addToast({
-        title: mode === "login" ? "Welcome back!" : "Account created!",
-        description: "You have successfully signed in",
-        type: "success",
-      });
-      router.push("/dashboard");
+      // Handle signup - show verification message
+      if (mode === "signup") {
+        setSignupSuccess(true);
+        setSignupEmail(response.data.email || email);
+        addToast({
+          title: "Account Created!",
+          description: "Please check your email to verify your account.",
+          type: "success",
+        });
+        return;
+      }
+
+      // Handle login - proceed normally
+      if (response.data.token && response.data.user) {
+        login(response.data.token, response.data.user);
+        addToast({
+          title: "Welcome back!",
+          description: "You have successfully signed in",
+          type: "success",
+        });
+        router.push("/dashboard");
+      }
     }
   };
 
@@ -136,6 +157,35 @@ export default function AuthPage() {
           </CardHeader>
 
           <CardContent>
+            {signupSuccess ? (
+              <div className="space-y-4 text-center py-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/20 mb-4">
+                  <svg className="w-8 h-8 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-semibold text-[var(--foreground)]">
+                  Check Your Email
+                </h3>
+                <p className="text-[var(--muted)]">
+                  We've sent a verification link to <strong>{signupEmail}</strong>
+                </p>
+                <p className="text-sm text-[var(--muted)]">
+                  Click the link in the email to verify your account and complete registration.
+                </p>
+                <div className="pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSignupSuccess(false);
+                      setMode("login");
+                    }}
+                  >
+                    Back to Sign In
+                  </Button>
+                </div>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === "signup" && (
                 <>
@@ -149,10 +199,10 @@ export default function AuthPage() {
                   <Input
                     type="tel"
                     label="WhatsApp Number *"
-                    placeholder="+92 300 1234567"
+                    placeholder="+92 300 1234567 or 03001234567"
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value)}
-                    hint="Required - this is how people will contact you about found items"
+                    hint="Required - Pakistani mobile number. You'll need to verify it after signup."
                     required
                   />
                 </>
@@ -187,6 +237,7 @@ export default function AuthPage() {
                 {mode === "login" ? "Sign In" : "Create Account"}
               </Button>
             </form>
+            )}
           </CardContent>
         </Card>
 

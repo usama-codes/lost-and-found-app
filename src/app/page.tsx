@@ -49,7 +49,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white hover:text-[var(--primary)]"
+                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white hover:text-primary"
                     >
                       Login
                     </Button>
@@ -58,7 +58,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="secondary"
-                      className="w-full sm:w-auto bg-white text-[var(--primary)] hover:bg-white/90"
+                      className="w-full sm:w-auto bg-white text-primary hover:bg-white/90"
                     >
                       Register
                     </Button>
