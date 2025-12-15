@@ -43,6 +43,14 @@ A web application for the NUST university community to report and find lost item
    npm run dev
    ```
 
+## Testing
+
+Run the Vitest suite (covers API route handlers for items):
+
+```bash
+npm test
+```
+
 4. Open [http://localhost:3000](http://localhost:3000)
 
 ## Project Structure
