@@ -8,14 +8,32 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await dbConnect();
+    try {
+      await dbConnect();
+    } catch (dbError) {
+      console.error('Database connection error:', dbError);
+      return NextResponse.json(
+        { success: false, error: { code: 'DATABASE_ERROR', message: 'Database connection failed. Please try again later.' } },
+        { status: 500 }
+      );
+    }
+    
     const { id } = await params;
 
-    const item = await Item.findById(id)
-      .populate('reporterId', 'name email')
-      .populate('categoryId', 'name')
-      .populate('claimantId', '_id')
-      .lean();
+    let item;
+    try {
+      item = await Item.findById(id)
+        .populate('reporterId', 'name email')
+        .populate('categoryId', 'name')
+        .populate('claimantId', '_id')
+        .lean();
+    } catch (dbError) {
+      console.error('Database query error:', dbError);
+      return NextResponse.json(
+        { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to fetch item' } },
+        { status: 500 }
+      );
+    }
 
     if (!item) {
       return NextResponse.json(
@@ -35,6 +53,14 @@ export async function GET(
     });
   } catch (error) {
     console.error('Get item error:', error);
+    
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to get item' } },
       { status: 500 }
@@ -71,8 +97,50 @@ export async function PATCH(
     const isClaimant = item.claimantId && item.claimantId.toString() === user._id.toString();
     const isAdmin = user.role === 'admin';
     
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch (parseError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid JSON in request body' } },
+        { status: 400 }
+      );
+    }
+    
     const { title, description, securityQuestion, securityAnswer, status } = body;
+    
+    // Validate title and description if provided
+    if (title !== undefined) {
+      const trimmedTitle = title.trim();
+      if (trimmedTitle.length === 0) {
+        return NextResponse.json(
+          { success: false, error: { code: 'VALIDATION_ERROR', message: 'Title cannot be empty' } },
+          { status: 400 }
+        );
+      }
+      if (trimmedTitle.length > 200) {
+        return NextResponse.json(
+          { success: false, error: { code: 'VALIDATION_ERROR', message: 'Title must be 200 characters or less' } },
+          { status: 400 }
+        );
+      }
+    }
+    
+    if (description !== undefined) {
+      const trimmedDescription = description.trim();
+      if (trimmedDescription.length === 0) {
+        return NextResponse.json(
+          { success: false, error: { code: 'VALIDATION_ERROR', message: 'Description cannot be empty' } },
+          { status: 400 }
+        );
+      }
+      if (trimmedDescription.length > 2000) {
+        return NextResponse.json(
+          { success: false, error: { code: 'VALIDATION_ERROR', message: 'Description must be 2000 characters or less' } },
+          { status: 400 }
+        );
+      }
+    }
 
     // Handle status update
     if (status) {
@@ -124,20 +192,56 @@ export async function PATCH(
     }
 
     // Update mutable fields
-    if (title !== undefined) item.title = title;
-    if (description !== undefined) item.description = description;
-    if (securityQuestion !== undefined) item.securityQuestion = securityQuestion;
+    if (title !== undefined) item.title = title.trim();
+    if (description !== undefined) item.description = description.trim();
+    if (securityQuestion !== undefined) item.securityQuestion = securityQuestion?.trim() || undefined;
 
     if (securityAnswer) {
-      const bcrypt = require('bcryptjs');
-      const salt = await bcrypt.genSalt(10);
-      item.securityAnswerHash = await bcrypt.hash(securityAnswer.toLowerCase().trim(), salt);
+      try {
+        const bcrypt = require('bcryptjs');
+        const salt = await bcrypt.genSalt(10);
+        item.securityAnswerHash = await bcrypt.hash(securityAnswer.toLowerCase().trim(), salt);
+      } catch (hashError) {
+        console.error('Password hashing error:', hashError);
+        return NextResponse.json(
+          { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to process security answer' } },
+          { status: 500 }
+        );
+      }
     }
 
-    await item.save();
+    try {
+      await item.save();
+    } catch (dbError: any) {
+      console.error('Item save error:', dbError);
+      
+      if (dbError.name === 'ValidationError') {
+        return NextResponse.json(
+          { success: false, error: { code: 'VALIDATION_ERROR', message: dbError.message || 'Validation failed' } },
+          { status: 400 }
+        );
+      }
+      
+      if (dbError.code === 11000) {
+        return NextResponse.json(
+          { success: false, error: { code: 'DUPLICATE_ERROR', message: 'Item already exists' } },
+          { status: 409 }
+        );
+      }
+      
+      return NextResponse.json(
+        { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to update item' } },
+        { status: 500 }
+      );
+    }
 
-    await item.populate('reporterId', 'name email');
-    await item.populate('categoryId', 'name');
+    try {
+      await item.populate('reporterId', 'name email');
+      await item.populate('categoryId', 'name');
+    } catch (populateError) {
+      console.error('Populate error:', populateError);
+      // Continue even if populate fails
+    }
 
     return NextResponse.json({
       success: true,
@@ -150,6 +254,14 @@ export async function PATCH(
     });
   } catch (error) {
     console.error('Update item error:', error);
+    
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to update item' } },
       { status: 500 }
@@ -192,7 +304,15 @@ export async function DELETE(
       );
     }
 
-    await Item.findByIdAndDelete(id);
+    try {
+      await Item.findByIdAndDelete(id);
+    } catch (dbError) {
+      console.error('Database delete error:', dbError);
+      return NextResponse.json(
+        { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to delete item' } },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -200,6 +320,14 @@ export async function DELETE(
     });
   } catch (error) {
     console.error('Delete item error:', error);
+    
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to delete item' } },
       { status: 500 }

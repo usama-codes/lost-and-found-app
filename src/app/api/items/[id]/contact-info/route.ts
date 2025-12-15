@@ -57,14 +57,6 @@ export async function GET(
       );
     }
 
-    // Check if phone number is verified
-    if (!reporter.whatsappNumberVerified) {
-      return NextResponse.json(
-        { success: false, error: { code: 'PHONE_NOT_VERIFIED', message: 'Reporter has not verified their phone number yet' } },
-        { status: 400 }
-      );
-    }
-
     return NextResponse.json({
       success: true,
       data: {

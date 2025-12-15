@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       password: pendingSignup.password, // Already hashed, pre-save hook will skip hashing
       name: pendingSignup.name,
       whatsappNumber: pendingSignup.whatsappNumber,
-      whatsappNumberVerified: false,
+      whatsappNumberVerified: true, // Phone verification no longer required
       emailVerified: true, // Email is verified since they clicked the link
       role: 'user',
     });

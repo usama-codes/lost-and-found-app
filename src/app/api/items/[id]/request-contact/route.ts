@@ -58,14 +58,6 @@ export async function POST(
       );
     }
 
-    // Check if phone number is verified
-    if (!reporter.whatsappNumberVerified) {
-      return NextResponse.json(
-        { success: false, error: { code: 'PHONE_NOT_VERIFIED', message: 'Reporter has not verified their phone number yet' } },
-        { status: 400 }
-      );
-    }
-
     // Update item status to claimed (for items without security questions, first request marks as claimed)
     if (item.status === 'found') {
       item.status = 'claimed';

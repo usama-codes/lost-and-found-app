@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafbfc;
-  --foreground: #1a202c;
-  --primary: #1e3a5f;
-  --primary-dark: #152a45;
-  --primary-light: #2d5a8a;
-  --accent: #f59e0b;
-  --accent-dark: #d97706;
-  --success: #10b981;
+  /* Minimal green & white palette */
+  --background: #f6f8f6;
+  --foreground: #111827;
+  --primary: #0f5132;
+  --primary-dark: #0c3f27;
+  --primary-light: #137a46;
+  --accent: #1f2933; /* dark gray for typography/icons accents */
+  --accent-dark: #111827;
+  --success: #0f5132;
   --error: #ef4444;
-  --warning: #f59e0b;
+  --warning: #d97706;
   --card: #ffffff;
-  --card-border: #e2e8f0;
-  --muted: #64748b;
-  --input-bg: #f1f5f9;
-  --input-border: #cbd5e1;
+  --card-border: #e5e7eb;
+  --muted: #4b5563;
+  --input-bg: #eef3ef;
+  --input-border: #cfd8d3;
 }
 
 @theme inline {
@@ -40,16 +41,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f172a;
-    --foreground: #e2e8f0;
-    --primary: #3b82f6;
-    --primary-dark: #2563eb;
-    --primary-light: #60a5fa;
-    --card: #1e293b;
-    --card-border: #334155;
-    --muted: #94a3b8;
-    --input-bg: #1e293b;
-    --input-border: #475569;
+    --background: #0b1110;
+    --foreground: #e5e7eb;
+    --primary: #1f7a4c;
+    --primary-dark: #17603c;
+    --primary-light: #2da86a;
+    --card: #111827;
+    --card-border: #1f2933;
+    --muted: #9ca3af;
+    --input-bg: #0f1715;
+    --input-border: #1f2a26;
   }
 }
 

@@ -23,11 +23,11 @@ export function Button({
     primary:
       "bg-[var(--primary)] text-white hover:bg-[var(--primary-dark)] focus:ring-[var(--primary-light)]",
     secondary:
-      "bg-[var(--accent)] text-white hover:bg-[var(--accent-dark)] focus:ring-[var(--accent)]",
+      "bg-[var(--input-bg)] text-[var(--primary)] hover:bg-[var(--card)] focus:ring-[var(--primary-light)] border border-[var(--input-border)]",
     outline:
       "border-2 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white focus:ring-[var(--primary-light)]",
     ghost:
-      "text-[var(--foreground)] hover:bg-[var(--input-bg)] focus:ring-[var(--muted)]",
+      "text-[var(--foreground)] hover:bg-[var(--input-bg)] focus:ring-[var(--input-border)]",
     danger:
       "bg-[var(--error)] text-white hover:bg-red-600 focus:ring-red-400",
   };

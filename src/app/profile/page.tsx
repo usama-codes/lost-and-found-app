@@ -18,10 +18,6 @@ export default function ProfilePage() {
   const [name, setName] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [saving, setSaving] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [sendingOtp, setSendingOtp] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -33,10 +29,12 @@ export default function ProfilePage() {
     if (user) {
       setName(user.name || "");
       setWhatsappNumber(user.whatsappNumber || "");
-      setOtpSent(false);
-      setOtpCode("");
     }
   }, [user]);
+
+  const hasChanges =
+    name !== (user?.name || "") ||
+    whatsappNumber !== (user?.whatsappNumber || "");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,94 +75,6 @@ export default function ProfilePage() {
       addToast({
         title: "Error",
         description: response.error?.message || "Failed to update profile",
-        type: "error",
-      });
-    }
-  };
-
-  const handleSendOTP = async () => {
-    if (!token || !whatsappNumber.trim()) {
-      addToast({
-        title: "Error",
-        description: "Please enter a phone number first",
-        type: "error",
-      });
-      return;
-    }
-
-    setSendingOtp(true);
-
-    const response = await api.post<{
-      message: string;
-      phoneNumber: string;
-      otp?: string;
-    }>(
-      "/auth/verify-phone/send-otp",
-      { phoneNumber: whatsappNumber },
-      token
-    );
-
-    setSendingOtp(false);
-
-    if (response.success && response.data) {
-      setOtpSent(true);
-      addToast({
-        title: "Code Sent",
-        description: response.data.message,
-        type: "success",
-      });
-    } else {
-      addToast({
-        title: "Error",
-        description: response.error?.message || "Failed to send verification code",
-        type: "error",
-      });
-    }
-  };
-
-  const handleVerifyOTP = async () => {
-    if (!token || !otpCode.trim()) {
-      addToast({
-        title: "Error",
-        description: "Please enter the verification code",
-        type: "error",
-      });
-      return;
-    }
-
-    setVerifying(true);
-
-    const response = await api.post<{
-      message: string;
-      user: {
-        id: string;
-        email: string;
-        name?: string;
-        role: "user" | "admin";
-        whatsappNumber?: string;
-        whatsappNumberVerified?: boolean;
-      };
-    }>(
-      "/auth/verify-phone/verify-otp",
-      { phoneNumber: whatsappNumber, code: otpCode },
-      token
-    );
-
-    setVerifying(false);
-
-    if (response.success && response.data) {
-      updateUser(response.data.user);
-      setOtpSent(false);
-      setOtpCode("");
-      addToast({
-        title: "Verified!",
-        description: "Your phone number has been verified",
-        type: "success",
-      });
-    } else {
-      addToast({
-        title: "Error",
-        description: response.error?.message || "Invalid verification code",
         type: "error",
       });
     }
@@ -229,14 +139,6 @@ export default function ProfilePage() {
                   <label className="block text-sm font-medium text-[var(--foreground)]">
                     WhatsApp Number
                   </label>
-                  {user?.whatsappNumberVerified && (
-                    <span className="text-xs text-green-600 font-medium flex items-center gap-1">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      Verified
-                    </span>
-                  )}
                 </div>
                 <Input
                   placeholder="+92 300 1234567 or 03001234567"
@@ -244,55 +146,14 @@ export default function ProfilePage() {
                   onChange={(e) => setWhatsappNumber(e.target.value)}
                   hint="This will be shared when someone correctly answers your security question"
                 />
-                {whatsappNumber && !user?.whatsappNumberVerified && (
-                  <div className="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                    <p className="text-sm text-yellow-800 dark:text-yellow-200 mb-3">
-                      Your phone number needs to be verified to ensure others can contact you.
-                    </p>
-                    {!otpSent ? (
-                      <Button
-                        type="button"
-                        onClick={handleSendOTP}
-                        isLoading={sendingOtp}
-                        className="w-full"
-                      >
-                        Send Verification Code
-                      </Button>
-                    ) : (
-                      <div className="space-y-3">
-                        <Input
-                          placeholder="Enter 6-digit code"
-                          value={otpCode}
-                          onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                          maxLength={6}
-                        />
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            onClick={handleVerifyOTP}
-                            isLoading={verifying}
-                            className="flex-1"
-                            disabled={otpCode.length !== 6}
-                          >
-                            Verify Code
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={handleSendOTP}
-                            isLoading={sendingOtp}
-                            disabled={sendingOtp}
-                          >
-                            Resend
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
 
-              <Button type="submit" className="w-full" isLoading={saving}>
+              <Button
+                type="submit"
+                className="w-full"
+                isLoading={saving}
+                disabled={!hasChanges || saving}
+              >
                 Save Changes
               </Button>
             </CardContent>

@@ -5,7 +5,16 @@ import { generateToken } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch (parseError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid JSON in request body' } },
+        { status: 400 }
+      );
+    }
+    
     const { email, password } = body;
 
     // Validate input
@@ -16,10 +25,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    try {
     await dbConnect();
+    } catch (dbError) {
+      console.error('Database connection error:', dbError);
+      return NextResponse.json(
+        { success: false, error: { code: 'DATABASE_ERROR', message: 'Database connection failed. Please try again later.' } },
+        { status: 500 }
+      );
+    }
 
     // Find user
-    const user = await User.findOne({ email: email.toLowerCase() });
+    let user;
+    try {
+      user = await User.findOne({ email: email.toLowerCase() });
+    } catch (dbError) {
+      console.error('Database query error:', dbError);
+      return NextResponse.json(
+        { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to find user' } },
+        { status: 500 }
+      );
+    }
     
     if (!user) {
       return NextResponse.json(
@@ -29,7 +55,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Check password
-    const isValidPassword = await user.comparePassword(password);
+    let isValidPassword;
+    try {
+      isValidPassword = await user.comparePassword(password);
+    } catch (error) {
+      console.error('Password comparison error:', error);
+      return NextResponse.json(
+        { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to verify password' } },
+        { status: 500 }
+      );
+    }
     
     if (!isValidPassword) {
       return NextResponse.json(
@@ -72,6 +107,14 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error('Login error:', error);
+    
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to login' } },
       { status: 500 }

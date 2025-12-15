@@ -43,7 +43,7 @@ const userSchema = new Schema<IUser>(
     },
     whatsappNumberVerified: {
       type: Boolean,
-      default: false,
+      default: true, // Phone verification no longer required
     },
     emailVerified: {
       type: Boolean,

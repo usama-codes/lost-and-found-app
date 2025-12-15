@@ -73,45 +73,61 @@ export default function ItemDetailPage() {
 
   useEffect(() => {
     const fetchItem = async () => {
-      const response = await api.get<{ item: Item }>(`/items/${params.id}`);
+      try {
+        setLoading(true);
+        const response = await api.get<{ item: Item }>(`/items/${params.id}`);
 
-      if (response.success && response.data) {
-        setItem(response.data.item);
-        
-        // Check if user has previously accessed contact info for this item
-        const storedContactInfo = localStorage.getItem(`contact_info_${params.id}`);
-        if (storedContactInfo) {
-          try {
-            const parsed = JSON.parse(storedContactInfo);
-            setContactInfo(parsed);
-          } catch (e) {
-            // Invalid stored data, ignore
-          }
-        }
-        
-        // If user is the claimant, fetch contact info automatically
-        if (user && token && response.data.item.claimantId?._id === user.id && !storedContactInfo) {
-          // User is claimant but contact info not stored, fetch it
-          const contactResponse = await api.get<{
-            whatsappNumber: string;
-            reporterName?: string;
-          }>(`/items/${params.id}/contact-info`, token);
+        if (response.success && response.data) {
+          setItem(response.data.item);
           
-          if (contactResponse.success && contactResponse.data) {
-            setContactInfo(contactResponse.data);
-            localStorage.setItem(`contact_info_${params.id}`, JSON.stringify(contactResponse.data));
+          // Check if user has previously accessed contact info for this item
+          const storedContactInfo = localStorage.getItem(`contact_info_${params.id}`);
+          if (storedContactInfo) {
+            try {
+              const parsed = JSON.parse(storedContactInfo);
+              setContactInfo(parsed);
+            } catch (e) {
+              // Invalid stored data, ignore
+            }
           }
+          
+          // If user is the claimant, fetch contact info automatically
+          if (user && token && response.data.item.claimantId?._id === user.id && !storedContactInfo) {
+            try {
+              // User is claimant but contact info not stored, fetch it
+              const contactResponse = await api.get<{
+                whatsappNumber: string;
+                reporterName?: string;
+              }>(`/items/${params.id}/contact-info`, token);
+              
+              if (contactResponse.success && contactResponse.data) {
+                setContactInfo(contactResponse.data);
+                localStorage.setItem(`contact_info_${params.id}`, JSON.stringify(contactResponse.data));
+              }
+            } catch (contactError) {
+              console.error("Failed to fetch contact info:", contactError);
+              // Non-critical error, continue
+            }
+          }
+        } else {
+          addToast({
+            title: "Error",
+            description: response.error?.message || "Item not found",
+            type: "error",
+          });
+          router.push("/items");
         }
-      } else {
+      } catch (error) {
+        console.error("Failed to fetch item:", error);
         addToast({
           title: "Error",
-          description: response.error?.message || "Item not found",
+          description: "Failed to load item. Please try again.",
           type: "error",
         });
         router.push("/items");
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
     fetchItem();
@@ -131,37 +147,42 @@ export default function ItemDetailPage() {
 
     setVerifying(true);
 
-    const response = await api.post<{
-      whatsappNumber: string;
-      reporterName?: string;
-    }>(
-      `/items/${params.id}/verify-answer`,
-      { answer },
-      token
-    );
+    try {
+      const response = await api.post<{
+        whatsappNumber: string;
+        reporterName?: string;
+      }>(
+        `/items/${params.id}/verify-answer`,
+        { answer },
+        token
+      );
 
-    setVerifying(false);
-
-    if (response.success && response.data) {
-      setContactInfo(response.data);
-      // Store in localStorage for persistence
-      localStorage.setItem(`contact_info_${params.id}`, JSON.stringify(response.data));
-      addToast({
-        title: "Correct!",
-        description: "Contact information revealed",
-        type: "success",
-      });
-      // Refresh item to get updated status
-      const itemResponse = await api.get<{ item: Item }>(`/items/${params.id}`);
-      if (itemResponse.success && itemResponse.data) {
-        setItem(itemResponse.data.item);
+      if (response.success && response.data) {
+        setContactInfo(response.data);
+        // Store in localStorage for persistence
+        localStorage.setItem(`contact_info_${params.id}`, JSON.stringify(response.data));
+        addToast({
+          title: "Success!",
+          description: "Contact information revealed",
+          type: "success",
+        });
+        setAnswer("");
+      } else {
+        addToast({
+          title: "Incorrect Answer",
+          description: response.error?.message || "The answer you provided is incorrect",
+          type: "error",
+        });
       }
-    } else {
+    } catch (error) {
+      console.error("Failed to verify answer:", error);
       addToast({
-        title: "Incorrect Answer",
-        description: response.error?.message || "Please try again",
+        title: "Error",
+        description: "Failed to verify answer. Please try again.",
         type: "error",
       });
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -178,37 +199,51 @@ export default function ItemDetailPage() {
 
     setRequestingContact(true);
 
-    const response = await api.post<{
-      whatsappNumber: string;
-      reporterName?: string;
-    }>(
-      `/items/${params.id}/request-contact`,
-      {},
-      token
-    );
+    try {
+      const response = await api.post<{
+        whatsappNumber: string;
+        reporterName?: string;
+      }>(
+        `/items/${params.id}/request-contact`,
+        {},
+        token
+      );
 
-    setRequestingContact(false);
-
-    if (response.success && response.data) {
-      setContactInfo(response.data);
-      // Store in localStorage for persistence
-      localStorage.setItem(`contact_info_${params.id}`, JSON.stringify(response.data));
-      addToast({
-        title: "Contact Information",
-        description: "Contact details revealed. Please contact the finder to arrange pickup.",
-        type: "success",
-      });
-      // Refresh item to get updated status
-      const itemResponse = await api.get<{ item: Item }>(`/items/${params.id}`);
-      if (itemResponse.success && itemResponse.data) {
-        setItem(itemResponse.data.item);
+      if (response.success && response.data) {
+        setContactInfo(response.data);
+        // Store in localStorage for persistence
+        localStorage.setItem(`contact_info_${params.id}`, JSON.stringify(response.data));
+        addToast({
+          title: "Contact Information",
+          description: "Contact details revealed. Please contact the finder to arrange pickup.",
+          type: "success",
+        });
+        // Refresh item to get updated status
+        try {
+          const itemResponse = await api.get<{ item: Item }>(`/items/${params.id}`);
+          if (itemResponse.success && itemResponse.data) {
+            setItem(itemResponse.data.item);
+          }
+        } catch (refreshError) {
+          console.error("Failed to refresh item:", refreshError);
+          // Non-critical error, continue
+        }
+      } else {
+        addToast({
+          title: "Error",
+          description: response.error?.message || "Failed to request contact information",
+          type: "error",
+        });
       }
-    } else {
+    } catch (error) {
+      console.error("Failed to request contact:", error);
       addToast({
         title: "Error",
-        description: response.error?.message || "Failed to request contact information",
+        description: "Failed to request contact information. Please try again.",
         type: "error",
       });
+    } finally {
+      setRequestingContact(false);
     }
   };
 
@@ -217,27 +252,36 @@ export default function ItemDetailPage() {
 
     setUpdatingStatus(true);
 
-    const response = await api.patch<{ item: Item }>(
-      `/items/${params.id}`,
-      { status: newStatus },
-      token
-    );
+    try {
+      const response = await api.patch<{ item: Item }>(
+        `/items/${params.id}`,
+        { status: newStatus },
+        token
+      );
 
-    setUpdatingStatus(false);
-
-    if (response.success && response.data) {
-      setItem(response.data.item);
-      addToast({
-        title: "Status Updated",
-        description: `Item status changed to ${newStatus}`,
-        type: "success",
-      });
-    } else {
+      if (response.success && response.data) {
+        setItem(response.data.item);
+        addToast({
+          title: "Status Updated",
+          description: `Item status changed to ${newStatus}`,
+          type: "success",
+        });
+      } else {
+        addToast({
+          title: "Error",
+          description: response.error?.message || "Failed to update status",
+          type: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Failed to update status:", error);
       addToast({
         title: "Error",
-        description: response.error?.message || "Failed to update status",
+        description: "Failed to update status. Please try again.",
         type: "error",
       });
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -253,27 +297,36 @@ export default function ItemDetailPage() {
 
     setDeleting(true);
 
-    const response = await api.delete<{ message: string }>(
-      `/items/${params.id}`,
-      token
-    );
+    try {
+      const response = await api.delete<{ message: string }>(
+        `/items/${params.id}`,
+        token
+      );
 
-    setDeleting(false);
-
-    if (response.success) {
-      addToast({
-        title: "Item Deleted",
-        description: "The item has been successfully deleted",
-        type: "success",
-      });
-      // Redirect to items list
-      router.push("/items");
-    } else {
+      if (response.success) {
+        addToast({
+          title: "Item Deleted",
+          description: "The item has been successfully deleted",
+          type: "success",
+        });
+        // Redirect to items list
+        router.push("/items");
+      } else {
+        addToast({
+          title: "Error",
+          description: response.error?.message || "Failed to delete item",
+          type: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Failed to delete item:", error);
       addToast({
         title: "Error",
-        description: response.error?.message || "Failed to delete item",
+        description: "Failed to delete item. Please try again.",
         type: "error",
       });
+    } finally {
+      setDeleting(false);
     }
   };
 

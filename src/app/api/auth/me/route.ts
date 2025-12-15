@@ -6,7 +6,16 @@ import { User } from '@/lib/models/User';
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await getCurrentUser(request);
+    let user;
+    try {
+      user = await getCurrentUser(request);
+    } catch (authError) {
+      console.error('Authentication error:', authError);
+      return NextResponse.json(
+        { success: false, error: { code: 'AUTH_ERROR', message: 'Authentication failed' } },
+        { status: 401 }
+      );
+    }
 
     if (!user) {
       return NextResponse.json(
@@ -31,6 +40,14 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Get user error:', error);
+    
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to get user' } },
       { status: 500 }
@@ -49,7 +66,16 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch (parseError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid JSON in request body' } },
+        { status: 400 }
+      );
+    }
+    
     const { name, whatsappNumber } = body;
 
     if (name !== undefined) user.name = name;
@@ -67,12 +93,30 @@ export async function PATCH(request: NextRequest) {
       const normalizedPhone = phoneValidation.normalized;
 
       // Check if phone number is already in use by another user
-      await dbConnect();
-      const existingPhone = await User.findOne({ 
-        whatsappNumber: normalizedPhone,
-        _id: { $ne: user._id }
-      });
+      try {
+        await dbConnect();
+      } catch (dbError) {
+        console.error('Database connection error:', dbError);
+        return NextResponse.json(
+          { success: false, error: { code: 'DATABASE_ERROR', message: 'Database connection failed. Please try again later.' } },
+          { status: 500 }
+        );
+      }
       
+      let existingPhone;
+      try {
+        existingPhone = await User.findOne({ 
+          whatsappNumber: normalizedPhone,
+          _id: { $ne: user._id }
+        });
+      } catch (dbError) {
+        console.error('Database query error:', dbError);
+        return NextResponse.json(
+          { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to check phone number' } },
+          { status: 500 }
+        );
+      }
+
       if (existingPhone) {
         return NextResponse.json(
           { success: false, error: { code: 'DUPLICATE_PHONE', message: 'This phone number is already registered to another account' } },
@@ -80,14 +124,30 @@ export async function PATCH(request: NextRequest) {
         );
       }
 
-      // If phone number changed, mark as unverified
+      // If phone number changed, keep it and consider verified (no phone verification system)
       if (user.whatsappNumber !== normalizedPhone) {
         user.whatsappNumber = normalizedPhone;
-        user.whatsappNumberVerified = false;
+        user.whatsappNumberVerified = true;
       }
     }
 
-    await user.save();
+    try {
+      await user.save();
+    } catch (dbError: any) {
+      console.error('User save error:', dbError);
+      
+      if (dbError.name === 'ValidationError') {
+        return NextResponse.json(
+          { success: false, error: { code: 'VALIDATION_ERROR', message: dbError.message || 'Validation failed' } },
+          { status: 400 }
+        );
+      }
+      
+      return NextResponse.json(
+        { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to update profile' } },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -105,6 +165,14 @@ export async function PATCH(request: NextRequest) {
     });
   } catch (error) {
     console.error('Update user error:', error);
+    
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to update profile' } },
       { status: 500 }
