@@ -62,6 +62,14 @@ export function Navbar() {
                 >
                   My Items
                 </Link>
+                {user?.role === "admin" && (
+                  <Link
+                    href="/admin"
+                    className="text-[var(--muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                  >
+                    Admin Panel
+                  </Link>
+                )}
               </>
             )}
           </div>

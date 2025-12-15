@@ -163,8 +163,16 @@ class ApiClient {
     );
   }
 
-  async delete<T>(endpoint: string, token?: string | null): Promise<ApiResponse<T>> {
-    return this.request<T>(endpoint, { method: "DELETE" }, token);
+  async delete<T>(
+    endpoint: string,
+    token?: string | null,
+    extraOptions?: RequestInit
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>(
+      endpoint,
+      { method: "DELETE", ...(extraOptions || {}) },
+      token
+    );
   }
 }
 
