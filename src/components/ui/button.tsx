@@ -27,7 +27,7 @@ export function Button({
 
   const variants = {
     primary:
-      "bg-[var(--primary)] text-white hover:bg-[var(--primary-dark)] hover:text-white focus:ring-[var(--primary-light)]",
+      "bg-[var(--primary)] text-white hover:bg-[var(--primary-light)] hover:text-white focus:ring-[var(--primary-light)]",
     secondary:
       "bg-[var(--input-bg)] text-[var(--primary)] hover:bg-[var(--card)] focus:ring-[var(--primary-light)] border border-[var(--input-border)]",
     outline:

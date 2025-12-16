@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import dbConnect from '@/lib/mongodb';
-import { getCurrentUser } from '@/lib/auth';
-import { validateAndNormalizeMobileNumber } from '@/lib/auth';
-import { User } from '@/lib/models/User';
+import { NextRequest, NextResponse } from "next/server";
+import dbConnect from "@/lib/mongodb";
+import { getCurrentUser } from "@/lib/auth";
+import { validateAndNormalizeMobileNumber } from "@/lib/auth";
+import { User } from "@/lib/models/User";
+import { withCache, cache } from "@/lib/cache";
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,46 +11,63 @@ export async function GET(request: NextRequest) {
     try {
       user = await getCurrentUser(request);
     } catch (authError) {
-      console.error('Authentication error:', authError);
+      console.error("Authentication error:", authError);
       return NextResponse.json(
-        { success: false, error: { code: 'AUTH_ERROR', message: 'Authentication failed' } },
+        {
+          success: false,
+          error: { code: "AUTH_ERROR", message: "Authentication failed" },
+        },
         { status: 401 }
       );
     }
 
     if (!user) {
       return NextResponse.json(
-        { success: false, error: { code: 'UNAUTHORIZED', message: 'Not authenticated' } },
+        {
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Not authenticated" },
+        },
         { status: 401 }
       );
     }
 
+    // Cache user data for 20 seconds
+    const userData = await withCache(
+      `user:${user._id}`,
+      async () => ({
+        id: user._id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        whatsappNumber: user.whatsappNumber,
+        whatsappNumberVerified: user.whatsappNumberVerified,
+        emailVerified: user.emailVerified,
+      }),
+      20000
+    );
+
     return NextResponse.json({
       success: true,
-      data: {
-        user: {
-          id: user._id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          whatsappNumber: user.whatsappNumber,
-          whatsappNumberVerified: user.whatsappNumberVerified,
-          emailVerified: user.emailVerified,
-        },
-      },
+      data: { user: userData },
     });
   } catch (error) {
-    console.error('Get user error:', error);
-    
+    console.error("Get user error:", error);
+
     if (error instanceof SyntaxError) {
       return NextResponse.json(
-        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        {
+          success: false,
+          error: { code: "INVALID_JSON", message: "Invalid request format" },
+        },
         { status: 400 }
       );
     }
-    
+
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to get user' } },
+      {
+        success: false,
+        error: { code: "INTERNAL_ERROR", message: "Failed to get user" },
+      },
       { status: 500 }
     );
   }
@@ -61,7 +79,10 @@ export async function PATCH(request: NextRequest) {
 
     if (!user) {
       return NextResponse.json(
-        { success: false, error: { code: 'UNAUTHORIZED', message: 'Not authenticated' } },
+        {
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Not authenticated" },
+        },
         { status: 401 }
       );
     }
@@ -71,21 +92,33 @@ export async function PATCH(request: NextRequest) {
       body = await request.json();
     } catch (parseError) {
       return NextResponse.json(
-        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid JSON in request body' } },
+        {
+          success: false,
+          error: {
+            code: "INVALID_JSON",
+            message: "Invalid JSON in request body",
+          },
+        },
         { status: 400 }
       );
     }
-    
+
     const { name, whatsappNumber } = body;
 
     if (name !== undefined) user.name = name;
-    
+
     if (whatsappNumber !== undefined) {
       // Validate and normalize phone number
       const phoneValidation = validateAndNormalizeMobileNumber(whatsappNumber);
       if (!phoneValidation.valid || !phoneValidation.normalized) {
         return NextResponse.json(
-          { success: false, error: { code: 'INVALID_PHONE', message: phoneValidation.error || 'Invalid phone number format' } },
+          {
+            success: false,
+            error: {
+              code: "INVALID_PHONE",
+              message: phoneValidation.error || "Invalid phone number format",
+            },
+          },
           { status: 400 }
         );
       }
@@ -96,30 +129,49 @@ export async function PATCH(request: NextRequest) {
       try {
         await dbConnect();
       } catch (dbError) {
-        console.error('Database connection error:', dbError);
+        console.error("Database connection error:", dbError);
         return NextResponse.json(
-          { success: false, error: { code: 'DATABASE_ERROR', message: 'Database connection failed. Please try again later.' } },
+          {
+            success: false,
+            error: {
+              code: "DATABASE_ERROR",
+              message: "Database connection failed. Please try again later.",
+            },
+          },
           { status: 500 }
         );
       }
-      
+
       let existingPhone;
       try {
-        existingPhone = await User.findOne({ 
+        existingPhone = await User.findOne({
           whatsappNumber: normalizedPhone,
-          _id: { $ne: user._id }
+          _id: { $ne: user._id },
         });
       } catch (dbError) {
-        console.error('Database query error:', dbError);
+        console.error("Database query error:", dbError);
         return NextResponse.json(
-          { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to check phone number' } },
+          {
+            success: false,
+            error: {
+              code: "DATABASE_ERROR",
+              message: "Failed to check phone number",
+            },
+          },
           { status: 500 }
         );
       }
 
       if (existingPhone) {
         return NextResponse.json(
-          { success: false, error: { code: 'DUPLICATE_PHONE', message: 'This phone number is already registered to another account' } },
+          {
+            success: false,
+            error: {
+              code: "DUPLICATE_PHONE",
+              message:
+                "This phone number is already registered to another account",
+            },
+          },
           { status: 409 }
         );
       }
@@ -133,18 +185,32 @@ export async function PATCH(request: NextRequest) {
 
     try {
       await user.save();
+      // Invalidate user cache after profile update
+      cache.invalidate(`user:${user._id}`);
     } catch (dbError: any) {
-      console.error('User save error:', dbError);
-      
-      if (dbError.name === 'ValidationError') {
+      console.error("User save error:", dbError);
+
+      if (dbError.name === "ValidationError") {
         return NextResponse.json(
-          { success: false, error: { code: 'VALIDATION_ERROR', message: dbError.message || 'Validation failed' } },
+          {
+            success: false,
+            error: {
+              code: "VALIDATION_ERROR",
+              message: dbError.message || "Validation failed",
+            },
+          },
           { status: 400 }
         );
       }
-      
+
       return NextResponse.json(
-        { success: false, error: { code: 'DATABASE_ERROR', message: 'Failed to update profile' } },
+        {
+          success: false,
+          error: {
+            code: "DATABASE_ERROR",
+            message: "Failed to update profile",
+          },
+        },
         { status: 500 }
       );
     }
@@ -164,19 +230,24 @@ export async function PATCH(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Update user error:', error);
-    
+    console.error("Update user error:", error);
+
     if (error instanceof SyntaxError) {
       return NextResponse.json(
-        { success: false, error: { code: 'INVALID_JSON', message: 'Invalid request format' } },
+        {
+          success: false,
+          error: { code: "INVALID_JSON", message: "Invalid request format" },
+        },
         { status: 400 }
       );
     }
-    
+
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to update profile' } },
+      {
+        success: false,
+        error: { code: "INTERNAL_ERROR", message: "Failed to update profile" },
+      },
       { status: 500 }
     );
   }
 }
-

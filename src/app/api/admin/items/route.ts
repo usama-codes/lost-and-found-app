@@ -1,27 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { Item } from "@/lib/models/Item";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { parseQuery, matchesQuery } from "@/lib/admin-query-language";
-
-function requireAdmin(user: any) {
-  if (!user || user.role !== "admin") {
-    return NextResponse.json(
-      {
-        success: false,
-        error: { code: "FORBIDDEN", message: "Admin access required" },
-      },
-      { status: 403 }
-    );
-  }
-  return null;
-}
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await getCurrentUser(request);
-    const adminError = requireAdmin(user);
-    if (adminError) return adminError;
+    await requireAdmin(request);
 
     await dbConnect();
 
@@ -50,13 +35,14 @@ export async function GET(request: NextRequest) {
     if (queryString.trim().length > 0) {
       try {
         ast = parseQuery(queryString);
-      } catch (e: any) {
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : "Invalid query syntax";
         return NextResponse.json(
           {
             success: false,
             error: {
               code: "INVALID_QUERY",
-              message: e?.message || "Invalid query syntax",
+              message,
             },
           },
           { status: 400 }
@@ -71,6 +57,20 @@ export async function GET(request: NextRequest) {
       data: { items: filtered },
     });
   } catch (error) {
+    if (error instanceof Error) {
+      if (
+        error.message.includes("Unauthorized") ||
+        error.message.includes("Forbidden")
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: { code: "FORBIDDEN", message: error.message },
+          },
+          { status: 403 }
+        );
+      }
+    }
     console.error("Admin list items error:", error);
     return NextResponse.json(
       {
@@ -84,9 +84,7 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const user = await getCurrentUser(request);
-    const adminError = requireAdmin(user);
-    if (adminError) return adminError;
+    await requireAdmin(request);
 
     await dbConnect();
 
@@ -119,6 +117,20 @@ export async function DELETE(request: NextRequest) {
       data: { message: "Item deleted" },
     });
   } catch (error) {
+    if (error instanceof Error) {
+      if (
+        error.message.includes("Unauthorized") ||
+        error.message.includes("Forbidden")
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: { code: "FORBIDDEN", message: error.message },
+          },
+          { status: 403 }
+        );
+      }
+    }
     console.error("Admin delete item error:", error);
     return NextResponse.json(
       {
@@ -129,5 +141,3 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
-
-
