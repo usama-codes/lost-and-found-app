@@ -8,6 +8,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toaster";
 
 interface AdminUser {
   _id: string;
@@ -26,6 +27,7 @@ export default function AdminUsersPage() {
   const [passwordEdits, setPasswordEdits] = useState<Record<string, string>>(
     {}
   );
+  const { addToast } = useToast();
 
   useEffect(() => {
     if (!isLoading) {
@@ -60,6 +62,17 @@ export default function AdminUsersPage() {
       setUsers((prev) =>
         prev.map((u) => (u._id === userId ? { ...u, role } : u))
       );
+      addToast({
+        title: "Role updated",
+        description: `${res.data.user.email} is now ${role}`,
+        type: "success",
+      });
+    } else if (res.error?.message) {
+      addToast({
+        title: "Failed to update role",
+        description: res.error.message,
+        type: "error",
+      });
     }
   };
 
@@ -71,7 +84,11 @@ export default function AdminUsersPage() {
     if (!token) return;
     const newPassword = passwordEdits[userId];
     if (!newPassword || newPassword.length < 6) {
-      alert("Password must be at least 6 characters.");
+      addToast({
+        title: "Password too short",
+        description: "Use at least 6 characters to reset a password.",
+        type: "error",
+      });
       return;
     }
     const res = await api.patch<{ user: AdminUser }>(
@@ -80,8 +97,18 @@ export default function AdminUsersPage() {
       token
     );
     if (res.success) {
-      alert("Password updated.");
       setPasswordEdits((prev) => ({ ...prev, [userId]: "" }));
+      addToast({
+        title: "Password reset",
+        description: "A new password has been set for this user.",
+        type: "success",
+      });
+    } else if (res.error?.message) {
+      addToast({
+        title: "Could not reset password",
+        description: res.error.message,
+        type: "error",
+      });
     }
   };
 
@@ -140,7 +167,7 @@ export default function AdminUsersPage() {
                               e.target.value as "user" | "admin"
                             )
                           }
-                          className="border rounded px-2 py-1 bg-[var(--card)] text-[var(--foreground)]"
+                          className="border border-[var(--card-border)] rounded px-3 py-2 bg-[var(--card)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-light)]"
                         >
                           <option value="user">User</option>
                           <option value="admin">Admin</option>
@@ -173,5 +200,3 @@ export default function AdminUsersPage() {
     </div>
   );
 }
-
-

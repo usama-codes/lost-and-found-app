@@ -1,7 +1,13 @@
 import React from "react";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
+  variant?:
+    | "primary"
+    | "secondary"
+    | "outline"
+    | "ghost"
+    | "danger"
+    | "destructive";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
   children: React.ReactNode;
@@ -21,14 +27,15 @@ export function Button({
 
   const variants = {
     primary:
-      "bg-[var(--primary)] text-white hover:bg-[var(--primary-dark)] focus:ring-[var(--primary-light)]",
+      "bg-[var(--primary)] text-white hover:bg-[var(--primary-dark)] hover:text-white focus:ring-[var(--primary-light)]",
     secondary:
       "bg-[var(--input-bg)] text-[var(--primary)] hover:bg-[var(--card)] focus:ring-[var(--primary-light)] border border-[var(--input-border)]",
     outline:
       "border-2 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white focus:ring-[var(--primary-light)]",
     ghost:
       "text-[var(--foreground)] hover:bg-[var(--input-bg)] focus:ring-[var(--input-border)]",
-    danger:
+    danger: "bg-[var(--error)] text-white hover:bg-red-600 focus:ring-red-400",
+    destructive:
       "bg-[var(--error)] text-white hover:bg-red-600 focus:ring-red-400",
   };
 
@@ -73,4 +80,3 @@ export function Button({
     </button>
   );
 }
-

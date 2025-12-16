@@ -8,6 +8,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toaster";
 
 interface AdminItem {
   _id: string;
@@ -26,6 +27,7 @@ export default function AdminItemsPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [queryError, setQueryError] = useState<string | null>(null);
+  const { addToast } = useToast();
 
   useEffect(() => {
     if (!isLoading) {
@@ -72,6 +74,17 @@ export default function AdminItemsPage() {
     );
     if (res.success) {
       setItems((prev) => prev.filter((i) => i._id !== itemId));
+      addToast({
+        title: "Item deleted",
+        description: "The item has been removed from the catalogue.",
+        type: "success",
+      });
+    } else if (res.error?.message) {
+      addToast({
+        title: "Failed to delete",
+        description: res.error.message,
+        type: "error",
+      });
     }
   };
 
@@ -90,7 +103,7 @@ export default function AdminItemsPage() {
         <div className="mb-6 space-y-2">
           <div className="flex flex-col md:flex-row md:items-center gap-2">
             <Input
-              placeholder='Advanced search, e.g. status:found AND title~wallet'
+              placeholder="Advanced search, e.g. status:found AND title~wallet"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -169,7 +182,7 @@ export default function AdminItemsPage() {
                         {item.status}
                       </span>
                       <Button
-                        variant="destructive"
+                        variant="danger"
                         size="sm"
                         onClick={() => handleDelete(item._id)}
                       >
@@ -186,5 +199,3 @@ export default function AdminItemsPage() {
     </div>
   );
 }
-
-

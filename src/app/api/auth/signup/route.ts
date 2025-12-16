@@ -31,6 +31,20 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { email, password, name, whatsappNumber } = body;
 
+    // Never allow clients to set role during signup
+    if (body.role && body.role !== "user") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "INVALID_ROLE",
+            message: "Role cannot be set during signup",
+          },
+        },
+        { status: 400 }
+      );
+    }
+
     // Validate input
     if (!email || !password) {
       return NextResponse.json(
