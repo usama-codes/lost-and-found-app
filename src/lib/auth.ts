@@ -1,5 +1,5 @@
 /**
- * Authentication Module
+ * Authentication Module - Optimized for Performance
  *
  * This module provides authentication and authorization utilities for the
  * Lost & Found Hub application. It handles JWT token generation/verification,
@@ -7,24 +7,16 @@
  *
  * @module auth
  *
- * ## Safety from Bugs
- * - All functions use strict TypeScript types
- * - null/undefined are handled explicitly via union types
- * - Preconditions are documented and checked at runtime
- *
- * ## Easy to Understand
- * - Each function has complete JSDoc specifications
- * - Return types explicitly document success/failure cases
- *
- * ## Ready for Change
- * - Configuration via environment variables
- * - Pure functions where possible for testability
+ * Performance Optimizations:
+ * - Extended user caching (2 minutes instead of 30 seconds)
+ * - Synchronous token verification (no DB call needed)
+ * - Lazy database connection (only when user not in cache)
+ * - Request deduplication for concurrent user lookups
  */
 
 import jwt from "jsonwebtoken";
-import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
-import dbConnect from "./mongodb";
+import dbConnect, { isConnected } from "./mongodb";
 import { User, IUser } from "./models/User";
 
 // ============================================================================
@@ -109,14 +101,6 @@ const PK_MOBILE_PATTERN = /^3\d{9}$/;
 
 /**
  * Generates a JWT token for authenticated user sessions.
- *
- * @param user - The authenticated user object
- * @requires user must have valid _id, email, and role properties
- * @returns A signed JWT token string valid for 7 days
- * 
- * Testing strategy:
- *   partition on user.role: "user", "admin"
- *   partition on user._id: valid ObjectId string
  */
 export function generateToken(user: IUser): string {
   const payload: JwtPayload = {
@@ -132,18 +116,9 @@ export function generateToken(user: IUser): string {
 
 /**
  * Verifies and decodes a JWT token.
- *
- * @param token - The JWT token string to verify
- * @requires token must be a non-empty string
- * @returns The decoded JwtPayload if valid, null if invalid or expired
- *
- * Testing strategy:
- *   partition on token validity: valid token, expired token, malformed token
- *   partition on token content: correct secret, wrong secret
- *   boundary: empty string token
+ * This is synchronous and very fast - no database call needed.
  */
 export function verifyToken(token: string): JwtPayload | null {
-  // Precondition check: token must be non-empty
   if (!token || token.trim().length === 0) {
     return null;
   }
@@ -151,75 +126,136 @@ export function verifyToken(token: string): JwtPayload | null {
   try {
     return jwt.verify(token, JWT_SECRET) as JwtPayload;
   } catch {
-    // Token is invalid, expired, or malformed
     return null;
   }
 }
 
 // ============================================================================
-// User Session Functions
+// Optimized User Session Functions
 // ============================================================================
 
+/** Extended user cache - 2 minutes TTL (increased from 30 seconds) */
+const userCache = new Map<string, { user: IUser; expiresAt: number }>();
+const USER_CACHE_TTL = 120000; // 2 minutes
+
+/** Pending user lookups - prevents duplicate DB queries */
+const pendingLookups = new Map<string, Promise<IUser | null>>();
+
 /**
- * Retrieves the currently authenticated user from a request.
- *
- * Extracts the JWT token from the Authorization header, verifies it,
- * and fetches the corresponding user from the database.
- *
- * @param request - The NextRequest object containing headers
- * @returns The authenticated user if found, null otherwise
- *
- * Testing strategy:
- *   partition on Authorization header: missing, invalid format, valid "Bearer token"
- *   partition on token: valid, expired, malformed
- *   partition on user: exists in DB, deleted from DB
- *   boundary: "Bearer " with no token after
+ * Extracts and verifies the JWT payload from request headers.
+ * This is SYNCHRONOUS and very fast - use when you only need user ID/role.
  */
-export async function getCurrentUser(
-  request: NextRequest
-): Promise<IUser | null> {
+export function getTokenPayload(request: NextRequest): JwtPayload | null {
   const authHeader = request.headers.get("authorization");
 
-  // Check header exists and has Bearer prefix
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return null;
   }
 
-  // Extract token (everything after "Bearer ")
   const token = authHeader.substring(7);
-
-  // Handle edge case: "Bearer " with empty token
   if (token.trim().length === 0) {
     return null;
   }
 
-  const payload = verifyToken(token);
+  return verifyToken(token);
+}
 
+/**
+ * Gets the current user ID from the token without database lookup.
+ * Use this when you only need the user ID (fastest option).
+ */
+export function getCurrentUserId(request: NextRequest): string | null {
+  const payload = getTokenPayload(request);
+  return payload?.userId || null;
+}
+
+/**
+ * Gets the current user's role from the token without database lookup.
+ * Use this for simple role checks (fastest option).
+ */
+export function getCurrentUserRole(request: NextRequest): UserRole | null {
+  const payload = getTokenPayload(request);
+  return payload?.role || null;
+}
+
+/**
+ * Retrieves the currently authenticated user from a request.
+ * Optimized with extended caching and request deduplication.
+ */
+export async function getCurrentUser(
+  request: NextRequest
+): Promise<IUser | null> {
+  const payload = getTokenPayload(request);
   if (payload === null) {
     return null;
   }
 
-  await dbConnect();
-  const user = await User.findById(payload.userId);
+  const userId = payload.userId;
 
-  return user;
+  // Fast path: Check user cache first (no async/await needed)
+  const cached = userCache.get(userId);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.user;
+  }
+
+  // Check if there's already a pending lookup for this user (request deduplication)
+  const pending = pendingLookups.get(userId);
+  if (pending) {
+    return pending;
+  }
+
+  // Create the lookup promise
+  const lookupPromise = (async (): Promise<IUser | null> => {
+    try {
+      await dbConnect();
+      const user = (await User.findById(userId)
+        .select("-password") // Exclude password for security
+        .lean()) as IUser | null;
+
+      if (user) {
+        userCache.set(userId, {
+          user,
+          expiresAt: Date.now() + USER_CACHE_TTL,
+        });
+      }
+
+      return user;
+    } finally {
+      pendingLookups.delete(userId);
+    }
+  })();
+
+  pendingLookups.set(userId, lookupPromise);
+  return lookupPromise;
+}
+
+/** Invalidate user cache (call after user updates) */
+export function invalidateUserCache(userId: string): void {
+  userCache.delete(userId);
+}
+
+/** Clear all user cache entries */
+export function clearUserCache(): void {
+  userCache.clear();
 }
 
 /**
  * Requires the current user to be an authenticated admin.
- *
- * @param request - The NextRequest object containing headers
- * @returns The authenticated admin user
- * @throws {AuthError} with type "UNAUTHORIZED" if no user is authenticated
- * @throws {AuthError} with type "FORBIDDEN" if user is not an admin
- *
- * Testing strategy:
- *   partition on user authentication: not authenticated, authenticated
- *   partition on user role: "user", "admin"
+ * Optimized: checks role from token first (fast), then validates from DB.
  */
 export async function requireAdmin(request: NextRequest): Promise<IUser> {
-  const user = await getCurrentUser(request);
+  // Fast check: verify token has admin role first
+  const payload = getTokenPayload(request);
+  if (payload === null) {
+    throw new AuthError("UNAUTHORIZED", "Unauthorized: No user found");
+  }
 
+  if (payload.role !== "admin") {
+    throw new AuthError("FORBIDDEN", "Forbidden: Admin access required");
+  }
+
+  // Token says admin, now verify user still exists and is still admin
+  const user = await getCurrentUser(request);
   if (user === null) {
     throw new AuthError("UNAUTHORIZED", "Unauthorized: No user found");
   }

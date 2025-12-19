@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toaster";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface AdminItem {
   _id: string;
@@ -28,6 +29,7 @@ export default function AdminItemsPage() {
   const [query, setQuery] = useState("");
   const [queryError, setQueryError] = useState<string | null>(null);
   const { addToast } = useToast();
+  const { confirm } = useConfirmDialog();
 
   useEffect(() => {
     if (!isLoading) {
@@ -65,7 +67,15 @@ export default function AdminItemsPage() {
 
   const handleDelete = async (itemId: string) => {
     if (!token) return;
-    if (!confirm("Are you sure you want to delete this item?")) return;
+    const confirmed = await confirm({
+      title: "Delete Item",
+      message:
+        "Are you sure you want to delete this item? This action cannot be undone.",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     const res = await api.delete<{ message: string }>(
       "/admin/items",
       token,

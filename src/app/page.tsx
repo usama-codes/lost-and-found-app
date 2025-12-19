@@ -49,7 +49,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white hover:text-primary"
+                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-grey hover:text-primary"
                     >
                       Login
                     </Button>

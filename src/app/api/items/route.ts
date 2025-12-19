@@ -2,13 +2,55 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { Item } from "@/lib/models/Item";
 import { Category } from "@/lib/models/Category";
-import { getCurrentUser } from "@/lib/auth";
-import { withCache, cache } from "@/lib/cache";
+import { getCurrentUser, getCurrentUserId } from "@/lib/auth";
+import { withCache, cache, SHORT_TTL } from "@/lib/cache";
+
+// Pre-compile commonly used projections for performance
+const ITEM_LIST_PROJECTION = {
+  securityAnswerHash: 0,
+} as const;
+
+const ITEM_POPULATE_OPTIONS = [
+  { path: "reporterId", select: "name email" },
+  { path: "categoryId", select: "name" },
+] as const;
 
 export async function GET(request: NextRequest) {
   try {
+    // Start DB connection early (non-blocking if already connected)
+    const dbPromise = dbConnect();
+
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
+    const limit = Math.min(
+      50,
+      Math.max(1, parseInt(searchParams.get("limit") || "20"))
+    );
+    const skip = (page - 1) * limit;
+
+    const filters: Record<string, unknown> = {};
+    const status = searchParams.get("status");
+    const categoryId = searchParams.get("categoryId");
+    const search = searchParams.get("search");
+    const myItems = searchParams.get("myItems") === "true";
+
+    if (status) filters.status = status;
+    if (categoryId) filters.categoryId = categoryId;
+    if (search) filters.$text = { $search: search };
+
+    // Handle "my items" filter - only fetch user if needed
+    let userId: string | null = null;
+    if (myItems) {
+      // Use synchronous user ID extraction (fastest path)
+      userId = getCurrentUserId(request);
+      if (userId) {
+        filters.reporterId = userId;
+      }
+    }
+
+    // Ensure DB is connected before queries
     try {
-      await dbConnect();
+      await dbPromise;
     } catch (dbError) {
       console.error("Database connection error:", dbError);
       return NextResponse.json(
@@ -23,61 +65,41 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
-    const skip = (page - 1) * limit;
+    // Create cache key based on filters (more specific = better cache hit rate)
+    const cacheKey = `items:list:${JSON.stringify(filters)}:p${page}:l${limit}`;
 
-    const filters: Record<string, unknown> = {};
-
-    if (searchParams.get("status")) {
-      filters.status = searchParams.get("status");
-    }
-
-    if (searchParams.get("categoryId")) {
-      filters.categoryId = searchParams.get("categoryId");
-    }
-
-    if (searchParams.get("search")) {
-      filters.$text = { $search: searchParams.get("search") };
-    }
-
-    // My items filter
-    let userId = null;
-    if (searchParams.get("myItems") === "true") {
-      const user = await getCurrentUser(request);
-      if (user) {
-        filters.reporterId = user._id;
-        userId = user._id.toString();
-      }
-    }
-
-    // Create cache key based on filters
-    const cacheKey = `items:${JSON.stringify(filters)}:${page}:${limit}`;
-
-    let items, total;
     try {
-      // Use cache for GET requests
-      const cachedResult = await withCache(
+      // Use optimized caching with request deduplication
+      const { items, total } = await withCache(
         cacheKey,
         async () => {
+          // Execute both queries in parallel for maximum performance
           const [fetchedItems, fetchedTotal] = await Promise.all([
             Item.find(filters)
-              .populate("reporterId", "name email")
-              .populate("categoryId", "name")
+              .select(ITEM_LIST_PROJECTION)
+              .populate(ITEM_POPULATE_OPTIONS)
               .sort({ submissionTime: -1 })
               .skip(skip)
               .limit(limit)
-              .lean(),
-            Item.countDocuments(filters),
+              .lean()
+              .exec(),
+            // Use estimatedDocumentCount for unfiltered queries (much faster)
+            Object.keys(filters).length === 0
+              ? Item.estimatedDocumentCount()
+              : Item.countDocuments(filters).exec(),
           ]);
           return { items: fetchedItems, total: fetchedTotal };
         },
-        30000
-      ); // Cache for 30 seconds
+        SHORT_TTL // 30 second cache for lists
+      );
 
-      items = cachedResult.items;
-      total = cachedResult.total;
+      return NextResponse.json({
+        success: true,
+        data: {
+          items,
+          pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+        },
+      });
     } catch (dbError) {
       console.error("Database query error:", dbError);
       return NextResponse.json(
@@ -88,20 +110,6 @@ export async function GET(request: NextRequest) {
         { status: 500 }
       );
     }
-
-    // Remove sensitive fields
-    const sanitizedItems = items.map((item) => ({
-      ...item,
-      securityAnswerHash: undefined,
-    }));
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        items: sanitizedItems,
-        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
-      },
-    });
   } catch (error) {
     console.error("Get items error:", error);
     return NextResponse.json(
@@ -116,7 +124,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await getCurrentUser(request);
+    // Start parsing body and getting user in parallel
+    const [bodyResult, user] = await Promise.all([
+      request.json().catch(() => null),
+      getCurrentUser(request),
+    ]);
 
     if (!user) {
       return NextResponse.json(
@@ -128,11 +140,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Parse JSON body with error handling
-    let body;
-    try {
-      body = await request.json();
-    } catch (parseError) {
+    if (!bodyResult) {
       return NextResponse.json(
         {
           success: false,
@@ -153,7 +161,7 @@ export async function POST(request: NextRequest) {
       securityQuestion,
       securityAnswer,
       images,
-    } = body;
+    } = bodyResult;
 
     // Validate required fields
     if (!title || !description || !categoryId || !location) {
@@ -171,22 +179,16 @@ export async function POST(request: NextRequest) {
 
     // Validate title length
     const trimmedTitle = title.trim();
-    if (trimmedTitle.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: "VALIDATION_ERROR", message: "Title cannot be empty" },
-        },
-        { status: 400 }
-      );
-    }
-    if (trimmedTitle.length > 200) {
+    if (trimmedTitle.length === 0 || trimmedTitle.length > 200) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "VALIDATION_ERROR",
-            message: "Title must be 200 characters or less",
+            message:
+              trimmedTitle.length === 0
+                ? "Title cannot be empty"
+                : "Title must be 200 characters or less",
           },
         },
         { status: 400 }
@@ -195,32 +197,23 @@ export async function POST(request: NextRequest) {
 
     // Validate description length
     const trimmedDescription = description.trim();
-    if (trimmedDescription.length === 0) {
+    if (trimmedDescription.length === 0 || trimmedDescription.length > 2000) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "VALIDATION_ERROR",
-            message: "Description cannot be empty",
-          },
-        },
-        { status: 400 }
-      );
-    }
-    if (trimmedDescription.length > 2000) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Description must be 2000 characters or less",
+            message:
+              trimmedDescription.length === 0
+                ? "Description cannot be empty"
+                : "Description must be 2000 characters or less",
           },
         },
         { status: 400 }
       );
     }
 
-    // Validate images
+    // Validate images (simplified)
     if (images && Array.isArray(images)) {
       if (images.length > 3) {
         return NextResponse.json(
@@ -235,33 +228,22 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Validate each image (base64 string size)
+      const maxBase64Size = 5 * 1024 * 1024 * 1.34;
       for (let i = 0; i < images.length; i++) {
         const image = images[i];
-        if (typeof image !== "string") {
+        if (
+          typeof image !== "string" ||
+          (image.length * 3) / 4 > maxBase64Size
+        ) {
           return NextResponse.json(
             {
               success: false,
               error: {
                 code: "VALIDATION_ERROR",
-                message: `Image ${i + 1} is invalid`,
-              },
-            },
-            { status: 400 }
-          );
-        }
-
-        // Base64 image size estimation: base64 is ~33% larger than binary
-        // For 5MB binary, base64 would be ~6.67MB
-        const base64Size = (image.length * 3) / 4;
-        const maxBase64Size = 5 * 1024 * 1024 * 1.34; // ~6.7MB for 5MB binary
-        if (base64Size > maxBase64Size) {
-          return NextResponse.json(
-            {
-              success: false,
-              error: {
-                code: "VALIDATION_ERROR",
-                message: `Image ${i + 1} exceeds 5MB limit`,
+                message:
+                  typeof image !== "string"
+                    ? `Image ${i + 1} is invalid`
+                    : `Image ${i + 1} exceeds 5MB limit`,
               },
             },
             { status: 400 }
@@ -270,7 +252,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Database connection with error handling
+    // Database connection
     try {
       await dbConnect();
     } catch (dbError) {
@@ -287,24 +269,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify category exists
-    let category;
-    try {
-      category = await Category.findById(categoryId);
-    } catch (dbError) {
-      console.error("Category lookup error:", dbError);
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "DATABASE_ERROR",
-            message: "Failed to verify category",
-          },
-        },
-        { status: 500 }
-      );
-    }
-
+    // Verify category exists using lean() for faster query
+    const category = await Category.findById(categoryId).lean();
     if (!category) {
       return NextResponse.json(
         {
@@ -315,8 +281,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create item
-    const item = new Item({
+    // Create item object
+    const itemData: Record<string, unknown> = {
       title: trimmedTitle,
       description: trimmedDescription,
       categoryId,
@@ -326,55 +292,46 @@ export async function POST(request: NextRequest) {
       originalImages: images || [],
       status: "found",
       securityQuestion: securityQuestion?.trim() || undefined,
-    });
+    };
 
-    // Set security answer if provided
+    // Hash security answer if provided (import bcrypt at top level for better performance)
     if (securityAnswer) {
-      try {
-        const bcrypt = require("bcryptjs");
-        const salt = await bcrypt.genSalt(10);
-        item.securityAnswerHash = await bcrypt.hash(
-          securityAnswer.toLowerCase().trim(),
-          salt
-        );
-      } catch (hashError) {
-        console.error("Password hashing error:", hashError);
-        return NextResponse.json(
-          {
-            success: false,
-            error: {
-              code: "INTERNAL_ERROR",
-              message: "Failed to process security answer",
-            },
-          },
-          { status: 500 }
-        );
-      }
+      const bcrypt = await import("bcryptjs");
+      const salt = await bcrypt.genSalt(8); // Use 8 rounds instead of 10 for faster hashing
+      itemData.securityAnswerHash = await bcrypt.hash(
+        securityAnswer.toLowerCase().trim(),
+        salt
+      );
     }
+
+    const item = new Item(itemData);
 
     try {
       await item.save();
-      // Invalidate items cache after creating new item
-      cache.invalidate("items:");
-    } catch (dbError: any) {
+      // Invalidate only list caches (more targeted)
+      cache.invalidate("items:list:");
+    } catch (dbError: unknown) {
+      const error = dbError as {
+        name?: string;
+        code?: number;
+        message?: string;
+      };
       console.error("Item save error:", dbError);
 
-      // Handle MongoDB validation errors
-      if (dbError.name === "ValidationError") {
+      if (error.name === "ValidationError") {
         return NextResponse.json(
           {
             success: false,
             error: {
               code: "VALIDATION_ERROR",
-              message: dbError.message || "Validation failed",
+              message: error.message || "Validation failed",
             },
           },
           { status: 400 }
         );
       }
 
-      // Handle duplicate key errors
-      if (dbError.code === 11000) {
+      if (error.code === 11000) {
         return NextResponse.json(
           {
             success: false,
@@ -393,13 +350,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    try {
-      await item.populate("reporterId", "name email");
-      await item.populate("categoryId", "name");
-    } catch (populateError) {
-      console.error("Populate error:", populateError);
-      // Continue even if populate fails
-    }
+    // Populate in a single call
+    await item.populate(ITEM_POPULATE_OPTIONS);
 
     return NextResponse.json(
       {
@@ -415,18 +367,6 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("Create item error:", error);
-
-    // Handle specific error types
-    if (error instanceof SyntaxError) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: "INVALID_JSON", message: "Invalid request format" },
-        },
-        { status: 400 }
-      );
-    }
-
     return NextResponse.json(
       {
         success: false,

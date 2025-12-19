@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, invalidateUserCache } from "@/lib/auth";
 import { validateAndNormalizeMobileNumber } from "@/lib/auth";
 import { User } from "@/lib/models/User";
 import { withCache, cache } from "@/lib/cache";
@@ -185,8 +185,9 @@ export async function PATCH(request: NextRequest) {
 
     try {
       await user.save();
-      // Invalidate user cache after profile update
+      // Invalidate both caches after profile update
       cache.invalidate(`user:${user._id}`);
+      invalidateUserCache(user._id.toString());
     } catch (dbError: any) {
       console.error("User save error:", dbError);
 
