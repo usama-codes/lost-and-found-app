@@ -13,7 +13,10 @@ export default function HomePage() {
     <div className="min-h-screen bg-[var(--background)]">
       <Navbar />
       {/* Hero Section */}
-      <section className="relative overflow-hidden" style={{ background: "var(--gradient-primary)" }}>
+      <section
+        className="relative overflow-hidden"
+        style={{ background: "var(--gradient-primary)" }}
+      >
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-30" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32">
@@ -30,7 +33,7 @@ export default function HomePage() {
                 <Button
                   size="lg"
                   variant="secondary"
-                  className="w-full sm:w-auto bg-white text-[var(--primary)] hover:bg-white/90 shadow-xl"
+                  className="w-full sm:w-auto bg-[var(--primary)] text-foreground shadow-xl"
                 >
                   Browse Found Items
                 </Button>
@@ -40,7 +43,7 @@ export default function HomePage() {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/10 backdrop-blur-sm"
+                    className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
                   >
                     Report Found Item
                   </Button>
@@ -51,7 +54,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/10 backdrop-blur-sm"
+                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
                     >
                       Login
                     </Button>
@@ -60,7 +63,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="secondary"
-                      className="w-full sm:w-auto bg-white text-[var(--primary)] hover:bg-white/90 shadow-xl"
+                      className="w-full sm:w-auto bg-white text-foreground shadow-xl"
                     >
                       Register
                     </Button>
@@ -89,8 +92,12 @@ export default function HomePage() {
       {/* How It Works */}
       <section className="py-20 px-4 bg-[var(--surface)]">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-bold text-center mb-4 gradient-text">How It Works</h2>
-          <p className="text-center text-[var(--text-secondary)] mb-12 max-w-2xl mx-auto">Simple steps to reunite lost items with their owners</p>
+          <h2 className="text-3xl sm:text-4xl font-bold text-center mb-4 gradient-text">
+            How It Works
+          </h2>
+          <p className="text-center text-[var(--text-secondary)] mb-12 max-w-2xl mx-auto">
+            Simple steps to reunite lost items with their owners
+          </p>
 
           <div className="grid md:grid-cols-3 gap-8">
             {[
@@ -165,8 +172,12 @@ export default function HomePage() {
                   <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary-light)]/20 text-[var(--primary)] flex items-center justify-center mx-auto mb-6 shadow-lg">
                     {step.icon}
                   </div>
-                  <h3 className="text-xl font-bold mb-3 text-[var(--text-primary)]">{step.title}</h3>
-                  <p className="text-[var(--text-secondary)] leading-relaxed">{step.description}</p>
+                  <h3 className="text-xl font-bold mb-3 text-[var(--text-primary)]">
+                    {step.title}
+                  </h3>
+                  <p className="text-[var(--text-secondary)] leading-relaxed">
+                    {step.description}
+                  </p>
                 </CardContent>
               </Card>
             ))}
@@ -175,7 +186,10 @@ export default function HomePage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 px-4" style={{ background: "var(--gradient-surface)" }}>
+      <section
+        className="py-20 px-4"
+        style={{ background: "var(--gradient-surface)" }}
+      >
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[var(--text-primary)]">
             Lost something on campus?
@@ -185,7 +199,9 @@ export default function HomePage() {
             you&apos;ve found.
           </p>
           <Link href="/items">
-            <Button size="lg" className="shadow-xl">Start Searching</Button>
+            <Button size="lg" className="shadow-xl">
+              Start Searching
+            </Button>
           </Link>
         </div>
       </section>
@@ -193,8 +209,12 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="bg-[var(--card)] border-t border-[var(--divider)] py-12 px-4">
         <div className="max-w-7xl mx-auto text-center">
-          <p className="text-[var(--text-primary)] font-semibold text-lg mb-2">NUST Lost & Found Hub</p>
-          <p className="text-[var(--text-tertiary)] text-sm">National University of Sciences and Technology</p>
+          <p className="text-[var(--text-primary)] font-semibold text-lg mb-2">
+            NUST Lost & Found Hub
+          </p>
+          <p className="text-[var(--text-tertiary)] text-sm">
+            National University of Sciences and Technology
+          </p>
         </div>
       </footer>
     </div>
