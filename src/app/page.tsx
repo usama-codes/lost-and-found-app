@@ -33,7 +33,7 @@ export default function HomePage() {
                 <Button
                   size="lg"
                   variant="secondary"
-                  className="w-full sm:w-auto bg-[var(--primary)] text-foreground shadow-xl"
+                  className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
                 >
                   Browse Found Items
                 </Button>
@@ -42,7 +42,7 @@ export default function HomePage() {
                 <Link href="/items/new">
                   <Button
                     size="lg"
-                    variant="outline"
+                    variant="secondary"
                     className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
                   >
                     Report Found Item
@@ -53,7 +53,7 @@ export default function HomePage() {
                   <Link href="/auth?mode=login">
                     <Button
                       size="lg"
-                      variant="outline"
+                      variant="secondary"
                       className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
                     >
                       Login
@@ -63,7 +63,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="secondary"
-                      className="w-full sm:w-auto bg-white text-foreground shadow-xl"
+                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
                     >
                       Register
                     </Button>
