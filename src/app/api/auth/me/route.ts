@@ -110,13 +110,13 @@ export async function PATCH(request: NextRequest) {
     if (whatsappNumber !== undefined) {
       // Validate and normalize phone number
       const phoneValidation = validateAndNormalizeMobileNumber(whatsappNumber);
-      if (!phoneValidation.valid || !phoneValidation.normalized) {
+      if (!phoneValidation.valid) {
         return NextResponse.json(
           {
             success: false,
             error: {
               code: "INVALID_PHONE",
-              message: phoneValidation.error || "Invalid phone number format",
+              message: phoneValidation.error,
             },
           },
           { status: 400 }

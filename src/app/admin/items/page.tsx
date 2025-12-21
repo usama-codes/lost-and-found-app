@@ -76,12 +76,9 @@ export default function AdminItemsPage() {
       variant: "danger",
     });
     if (!confirmed) return;
-    const res = await api.delete<{ message: string }>(
-      "/admin/items",
-      token,
-      // @ts-expect-error: extra body via fetch override in client
-      { body: JSON.stringify({ itemId }) }
-    );
+    const res = await api.delete<{ message: string }>("/admin/items", token, {
+      body: JSON.stringify({ itemId }),
+    });
     if (res.success) {
       setItems((prev) => prev.filter((i) => i._id !== itemId));
       addToast({

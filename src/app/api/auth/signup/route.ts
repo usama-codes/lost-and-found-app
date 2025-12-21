@@ -75,13 +75,13 @@ export async function POST(request: NextRequest) {
 
     // Validate and normalize mobile number
     const phoneValidation = validateAndNormalizeMobileNumber(whatsappNumber);
-    if (!phoneValidation.valid || !phoneValidation.normalized) {
+    if (!phoneValidation.valid) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "INVALID_PHONE",
-            message: phoneValidation.error || "Invalid phone number format",
+            message: phoneValidation.error,
           },
         },
         { status: 400 }

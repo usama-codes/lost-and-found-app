@@ -11,7 +11,9 @@ import { api } from "@/lib/api";
 
 type Mode = "login" | "signup";
 
-export default function AuthPage() {
+import { Suspense } from "react";
+
+function AuthPageContent() {
   const searchParams = useSearchParams();
   const initialMode = (
     searchParams.get("mode") === "signup" ? "signup" : "login"
@@ -280,5 +282,13 @@ export default function AuthPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={<div />}>
+      <AuthPageContent />
+    </Suspense>
   );
 }

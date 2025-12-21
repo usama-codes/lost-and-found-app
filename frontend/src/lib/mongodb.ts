@@ -1,25 +1,27 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 interface MongooseCache {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
 }
 
-declare global {
-  var mongoose: MongooseCache | undefined;
-}
+// Avoid augmenting the global namespace to prevent type collisions across projects
+const globalWithMongoose = globalThis as typeof globalThis & {
+  _mongooseCache?: MongooseCache;
+};
 
-let cached = global.mongoose;
+let cached = globalWithMongoose._mongooseCache;
 
 if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
+  cached = { conn: null, promise: null };
+  globalWithMongoose._mongooseCache = cached;
 }
 
 async function dbConnect(): Promise<typeof mongoose> {
   const MONGODB_URI = process.env.MONGODB_URI;
-  
+
   if (!MONGODB_URI) {
-    throw new Error('Please define the MONGODB_URI environment variable');
+    throw new Error("Please define the MONGODB_URI environment variable");
   }
 
   if (cached!.conn) {
@@ -47,4 +49,3 @@ async function dbConnect(): Promise<typeof mongoose> {
 }
 
 export default dbConnect;
-
