@@ -75,7 +75,7 @@ export function ConfirmDialogProvider({
             onClick={handleCancel}
           />
 
-          {/* Dialog */}
+          { /* Dialog */ }
           <div className="relative z-10 bg-[var(--card)] border border-[var(--card-border)] rounded-xl shadow-xl max-w-md w-full mx-4 animate-scale-in">
             <div className="p-6">
               {/* Icon */}
