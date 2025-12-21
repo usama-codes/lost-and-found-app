@@ -1,22 +1,155 @@
 @import "tailwindcss";
 
-:root {
-  /* Minimal green & white palette */
-  --background: #f6f8f6;
-  --foreground: #111827;
-  --primary: #0f5132;
-  --primary-dark: #0c3f27;
-  --primary-light: #137a46;
-  --accent: #1f2933; /* dark gray for typography/icons accents */
-  --accent-dark: #111827;
-  --success: #0f5132;
+/* ============================================
+   LIGHT MODE - Modern Fresh Palette
+   ============================================ */
+[data-theme="light"] {
+  /* Base Colors */
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --surface: #f8fafc;
+  --surface-elevated: #ffffff;
+  
+  /* Primary Colors - Modern Green */
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --primary-light: #34d399;
+  --primary-dark: #047857;
+  --primary-bg: #ecfdf5;
+  --primary-border: #a7f3d0;
+  
+  /* Accent Colors */
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-light: #818cf8;
+  
+  /* Status Colors */
+  --success: #10b981;
+  --success-bg: #ecfdf5;
   --error: #ef4444;
-  --warning: #d97706;
+  --error-bg: #fef2f2;
+  --warning: #f59e0b;
+  --warning-bg: #fffbeb;
+  --info: #3b82f6;
+  --info-bg: #eff6ff;
+  
+  /* Card & Surface */
   --card: #ffffff;
-  --card-border: #e5e7eb;
-  --muted: #4b5563;
-  --input-bg: #eef3ef;
-  --input-border: #cfd8d3;
+  --card-hover: #f8fafc;
+  --card-border: #e2e8f0;
+  --card-shadow: rgba(15, 23, 42, 0.08);
+  --card-shadow-hover: rgba(15, 23, 42, 0.12);
+  
+  /* Text Colors */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary: #64748b;
+  --text-muted: #94a3b8;
+  --text-inverse: #ffffff;
+  
+  /* Input & Form */
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --input-border-focus: #10b981;
+  --input-placeholder: #94a3b8;
+  
+  /* Border & Divider */
+  --border: #e2e8f0;
+  --border-light: #f1f5f9;
+  --divider: #e2e8f0;
+  
+  /* Overlay & Backdrop */
+  --overlay: rgba(15, 23, 42, 0.5);
+  --backdrop: rgba(15, 23, 42, 0.8);
+  
+  /* Gradient */
+  --gradient-primary: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --gradient-accent: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --gradient-surface: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+/* ============================================
+   DARK MODE - Modern Dark Palette
+   ============================================ */
+[data-theme="dark"] {
+  /* Base Colors */
+  --background: #0a0f1a;
+  --foreground: #f8fafc;
+  --surface: #1a1f2e;
+  --surface-elevated: #252b3a;
+  
+  /* Primary Colors - Vibrant Cyan/Teal for better visibility */
+  --primary: #14b8a6;
+  --primary-hover: #0d9488;
+  --primary-light: #2dd4bf;
+  --primary-dark: #0f766e;
+  --primary-bg: #134e4a;
+  --primary-border: #14b8a6;
+  
+  /* Accent Colors */
+  --accent: #818cf8;
+  --accent-hover: #6366f1;
+  --accent-light: #a5b4fc;
+  
+  /* Status Colors */
+  --success: #14b8a6;
+  --success-bg: #134e4a;
+  --error: #f87171;
+  --error-bg: #7f1d1d;
+  --warning: #fbbf24;
+  --warning-bg: #78350f;
+  --info: #60a5fa;
+  --info-bg: #1e3a8a;
+  
+  /* Card & Surface */
+  --card: #1a1f2e;
+  --card-hover: #252b3a;
+  --card-border: #2d3441;
+  --card-shadow: rgba(0, 0, 0, 0.4);
+  --card-shadow-hover: rgba(0, 0, 0, 0.6);
+  
+  /* Text Colors */
+  --text-primary: #f8fafc;
+  --text-secondary: #e2e8f0;
+  --text-tertiary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-inverse: #0a0f1a;
+  
+  /* Input & Form */
+  --input-bg: #1a1f2e;
+  --input-border: #2d3441;
+  --input-border-focus: #14b8a6;
+  --input-placeholder: #64748b;
+  
+  /* Border & Divider */
+  --border: #2d3441;
+  --border-light: #3a4150;
+  --divider: #2d3441;
+  
+  /* Overlay & Backdrop */
+  --overlay: rgba(0, 0, 0, 0.6);
+  --backdrop: rgba(0, 0, 0, 0.9);
+  
+  /* Gradient */
+  --gradient-primary: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+  --gradient-accent: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+  --gradient-surface: linear-gradient(180deg, #1a1f2e 0%, #0a0f1a 100%);
+}
+
+/* Legacy variable mapping for backward compatibility - maps old vars to new ones */
+[data-theme="light"],
+[data-theme="dark"] {
+  /* Map old variables to new theme-aware ones for backward compatibility */
+  --foreground: var(--text-primary);
+  --muted: var(--text-secondary);
+  --accent-dark: var(--primary-dark);
+}
+
+/* Ensure all pages inherit background */
+.page-container,
+.min-h-screen {
+  background: var(--background);
+  color: var(--text-primary);
 }
 
 @theme inline {
@@ -26,58 +159,62 @@
   --color-primary-dark: var(--primary-dark);
   --color-primary-light: var(--primary-light);
   --color-accent: var(--accent);
-  --color-accent-dark: var(--accent-dark);
+  --color-accent-dark: var(--primary-dark);
   --color-success: var(--success);
   --color-error: var(--error);
   --color-warning: var(--warning);
   --color-card: var(--card);
   --color-card-border: var(--card-border);
-  --color-muted: var(--muted);
+  --color-muted: var(--text-muted);
   --color-input-bg: var(--input-bg);
   --color-input-border: var(--input-border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1110;
-    --foreground: #e5e7eb;
-    --primary: #1f7a4c;
-    --primary-dark: #17603c;
-    --primary-light: #2da86a;
-    --card: #111827;
-    --card-border: #1f2933;
-    --muted: #9ca3af;
-    --input-bg: #0f1715;
-    --input-border: #1f2a26;
-  }
+html {
+  background: var(--background);
+  color: var(--text-primary);
 }
 
 body {
   background: var(--background);
-  color: var(--foreground);
+  color: var(--text-primary);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Smooth theme transitions for all elements */
+* {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* Ensure all text elements use theme-aware colors */
+h1, h2, h3, h4, h5, h6, p, span, div, a, label {
+  color: inherit;
 }
 
 /* Custom scrollbar */
+/* Modern Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--input-bg);
+  background: var(--surface);
+  border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--muted);
-  border-radius: 4px;
+  background: var(--text-tertiary);
+  border-radius: 10px;
+  border: 2px solid var(--surface);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--primary-light);
+  background: var(--primary);
 }
 
 /* Animations */
@@ -156,4 +293,86 @@ body {
 }
 .stagger-5 {
   animation-delay: 0.5s;
+}
+
+/* Modern Glassmorphism Effect */
+.glass {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] .glass {
+  background: rgba(30, 41, 59, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Modern Card Hover Effects */
+.card-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 25px -5px var(--card-shadow-hover), 0 10px 10px -5px var(--card-shadow);
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Shimmer Loading Effect */
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.shimmer {
+  animation: shimmer 2s infinite linear;
+  background: linear-gradient(
+    to right,
+    var(--surface) 0%,
+    var(--card-border) 50%,
+    var(--surface) 100%
+  );
+  background-size: 1000px 100%;
+}
+
+/* Smooth Fade In */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+/* Pulse Glow Effect */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 5px var(--primary);
+  }
+  50% {
+    box-shadow: 0 0 20px var(--primary), 0 0 30px var(--primary);
+  }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
 }

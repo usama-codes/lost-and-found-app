@@ -3,6 +3,48 @@ import dbConnect from "@/lib/mongodb";
 import { Item } from "@/lib/models/Item";
 import { requireAdmin } from "@/lib/auth";
 import { parseQuery, matchesQuery } from "@/lib/admin-query-language";
+import mongoose from "mongoose";
+
+/**
+ * Convert query AST to MongoDB filter (supports simple conditions only)
+ * Complex queries with OR/AND will fall back to in-memory filtering on paginated results
+ */
+function astToMongoFilter(ast: ReturnType<typeof parseQuery>): Record<string, unknown> | null {
+  if (!ast) return null;
+  
+  if (ast.type === "Condition") {
+    const filter: Record<string, unknown> = {};
+    switch (ast.field) {
+      case "status":
+        if (ast.op === ":") {
+          filter.status = ast.value;
+        } else {
+          filter.status = { $regex: ast.value, $options: "i" };
+        }
+        return filter;
+      case "title":
+        if (ast.op === ":") {
+          filter.title = ast.value;
+        } else {
+          filter.title = { $regex: ast.value, $options: "i" };
+        }
+        return filter;
+      case "location":
+        if (ast.op === ":") {
+          filter.location = ast.value;
+        } else {
+          filter.location = { $regex: ast.value, $options: "i" };
+        }
+        return filter;
+      case "reporter":
+        // Reporter filtering needs to be done after lookup
+        return null;
+    }
+  }
+  
+  // Complex queries (AND/OR) - return null to use in-memory filtering
+  return null;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,24 +55,11 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const queryString = searchParams.get("q") || "";
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "50")));
+    const skip = (page - 1) * limit;
 
-    const filters: Record<string, unknown> = {};
-    if (status) {
-      filters.status = status;
-    }
-
-    const items = await Item.find(filters)
-      .populate("reporterId", "name email")
-      .populate("categoryId", "name")
-      .sort({ submissionTime: -1 })
-      .lean();
-
-    const sanitized = items.map((item) => ({
-      ...item,
-      securityAnswerHash: undefined,
-    }));
-
-    // Apply query language filter in memory
+    // Parse query language
     let ast = null;
     if (queryString.trim().length > 0) {
       try {
@@ -50,11 +79,94 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const filtered = sanitized.filter((item) => matchesQuery(item, ast));
+    // Build MongoDB filter
+    const filters: Record<string, unknown> = {};
+    if (status) {
+      filters.status = status;
+    }
+
+    // Try to convert AST to MongoDB filter (for simple queries)
+    const mongoFilter = astToMongoFilter(ast);
+    if (mongoFilter) {
+      Object.assign(filters, mongoFilter);
+    }
+
+    // Build aggregation pipeline with $lookup (much faster than populate)
+    const pipeline: mongoose.PipelineStage[] = [
+      { $match: filters },
+      // Lookup reporter
+      {
+        $lookup: {
+          from: "users",
+          localField: "reporterId",
+          foreignField: "_id",
+          as: "reporter",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      // Lookup category
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "category",
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      // Unwind arrays to objects
+      {
+        $addFields: {
+          reporterId: { $arrayElemAt: ["$reporter", 0] },
+          categoryId: { $arrayElemAt: ["$category", 0] },
+        },
+      },
+      // Remove temporary arrays and security hash
+      {
+        $project: {
+          reporter: 0,
+          category: 0,
+          securityAnswerHash: 0,
+        },
+      },
+      // Sort
+      { $sort: { submissionTime: -1 } },
+    ];
+
+    // For complex queries, we need to filter after lookup but before pagination
+    // This is still better than loading everything
+    const needsInMemoryFilter = ast && !mongoFilter;
+
+    if (needsInMemoryFilter) {
+      // Get more items to filter, then paginate
+      const allItems = await Item.aggregate(pipeline).exec();
+      const filtered = allItems.filter((item) => matchesQuery(item, ast));
+      const paginated = filtered.slice(skip, skip + limit);
+      const total = filtered.length;
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          items: paginated,
+          pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+        },
+      });
+    }
+
+    // Simple query - use database pagination (much faster)
+    const [items, total] = await Promise.all([
+      Item.aggregate([...pipeline, { $skip: skip }, { $limit: limit }]).exec(),
+      Object.keys(filters).length === 0
+        ? Item.estimatedDocumentCount()
+        : Item.countDocuments(filters).exec(),
+    ]);
 
     return NextResponse.json({
       success: true,
-      data: { items: filtered },
+      data: {
+        items,
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      },
     });
   } catch (error) {
     if (error instanceof Error) {

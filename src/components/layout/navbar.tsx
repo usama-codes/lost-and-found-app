@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -15,14 +16,14 @@ export function Navbar() {
   };
 
   return (
-    <nav className="bg-[var(--card)] border-b border-[var(--card-border)] sticky top-0 z-40">
+    <nav className="bg-[var(--card)] border-b border-[var(--card-border)] sticky top-0 z-50 backdrop-blur-sm bg-opacity-95 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[var(--primary)] flex items-center justify-center">
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)] to-[var(--primary-dark)] flex items-center justify-center shadow-lg shadow-[var(--primary)]/20 group-hover:scale-110 transition-transform duration-300">
               <svg
-                className="w-5 h-5 text-white"
+                className="w-6 h-6 text-white"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -35,16 +36,16 @@ export function Navbar() {
                 />
               </svg>
             </div>
-            <span className="font-bold text-lg text-[var(--foreground)]">
+            <span className="font-bold text-xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary-light)] bg-clip-text text-transparent">
               Lost & Found
             </span>
           </Link>
 
           {/* Navigation Links */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-1">
             <Link
               href="/items"
-              className="text-[var(--muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-all duration-200 font-medium"
             >
               Browse Items
             </Link>
@@ -52,20 +53,20 @@ export function Navbar() {
               <>
                 <Link
                   href="/items/new"
-                  className="text-[var(--muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-all duration-200 font-medium"
                 >
                   Report Found Item
                 </Link>
                 <Link
                   href="/dashboard"
-                  className="text-[var(--muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-all duration-200 font-medium"
                 >
                   My Items
                 </Link>
                 {user?.role === "admin" && (
                   <Link
                     href="/admin"
-                    className="text-[var(--muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-all duration-200 font-medium"
                   >
                     Admin Panel
                   </Link>
@@ -75,25 +76,36 @@ export function Navbar() {
           </div>
 
           {/* Auth Section */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
             {isAuthenticated ? (
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 <Link
                   href="/profile"
-                  className="hidden sm:flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+                  className="hidden sm:flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all duration-200 px-3 py-2 rounded-lg hover:bg-[var(--surface)]"
                 >
-                  <div className="w-8 h-8 rounded-full bg-[var(--primary-light)] flex items-center justify-center text-white font-medium">
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[var(--primary)] to-[var(--primary-dark)] flex items-center justify-center text-white font-semibold shadow-md">
                     {user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase()}
                   </div>
-                  <span>{user?.name || user?.email?.split("@")[0]}</span>
+                  <span className="font-medium">{user?.name || user?.email?.split("@")[0]}</span>
                 </Link>
-                <Button variant="ghost" size="sm" onClick={handleLogout}>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={handleLogout}
+                  className="hover:bg-[var(--error-bg)] hover:text-[var(--error)]"
+                >
                   Sign Out
                 </Button>
               </div>
             ) : (
               <Link href="/auth">
-                <Button size="sm">Sign In</Button>
+                <Button 
+                  size="sm"
+                  className="bg-gradient-to-r from-[var(--primary)] to-[var(--primary-light)] hover:from-[var(--primary-hover)] hover:to-[var(--primary)] text-white shadow-lg shadow-[var(--primary)]/20"
+                >
+                  Sign In
+                </Button>
               </Link>
             )}
           </div>

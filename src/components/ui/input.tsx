@@ -11,29 +11,30 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full">
         {label && (
-          <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
+          <label className="block text-sm font-semibold text-[var(--text-primary)] mb-2">
             {label}
           </label>
         )}
         <input
           ref={ref}
           className={`
-            w-full px-4 py-2.5 rounded-lg
+            w-full px-4 py-3 rounded-xl
             bg-[var(--input-bg)] border border-[var(--input-border)]
-            text-[var(--foreground)] placeholder-[var(--muted)]
-            focus:outline-none focus:ring-2 focus:ring-[var(--primary-light)] focus:border-transparent
+            text-[var(--text-primary)] placeholder-[var(--input-placeholder)]
+            focus:outline-none focus:ring-2 focus:ring-[var(--input-border-focus)] focus:border-[var(--input-border-focus)]
             transition-all duration-200
             disabled:opacity-50 disabled:cursor-not-allowed
+            hover:border-[var(--primary-border)]
             ${error ? "border-[var(--error)] focus:ring-[var(--error)]" : ""}
             ${className}
           `}
           {...props}
         />
         {error && (
-          <p className="mt-1.5 text-sm text-[var(--error)]">{error}</p>
+          <p className="mt-2 text-sm text-[var(--error)] font-medium">{error}</p>
         )}
         {hint && !error && (
-          <p className="mt-1.5 text-sm text-[var(--muted)]">{hint}</p>
+          <p className="mt-2 text-sm text-[var(--text-tertiary)]">{hint}</p>
         )}
       </div>
     );

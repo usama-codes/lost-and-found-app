@@ -8,13 +8,7 @@ import {
 } from "@/lib/models/Item";
 import { getCurrentUser, getCurrentUserId, getTokenPayload } from "@/lib/auth";
 import { withCache, cache, SHORT_TTL } from "@/lib/cache";
-
-// Pre-compile populate options
-const ITEM_DETAIL_POPULATE = [
-  { path: "reporterId", select: "name email" },
-  { path: "categoryId", select: "name" },
-  { path: "claimantId", select: "_id" },
-] as const;
+import mongoose from "mongoose";
 
 export async function GET(
   request: NextRequest,
@@ -47,11 +41,54 @@ export async function GET(
       const item = await withCache(
         `item:detail:${id}`,
         async () => {
-          return await Item.findById(id)
-            .select("-securityAnswerHash")
-            .populate(ITEM_DETAIL_POPULATE)
-            .lean()
-            .exec();
+          // Use aggregation pipeline for much faster query (replaces populate)
+          const result = await Item.aggregate([
+            { $match: { _id: new mongoose.Types.ObjectId(id) } },
+            {
+              $lookup: {
+                from: "users",
+                localField: "reporterId",
+                foreignField: "_id",
+                as: "reporter",
+                pipeline: [{ $project: { name: 1, email: 1 } }],
+              },
+            },
+            {
+              $lookup: {
+                from: "categories",
+                localField: "categoryId",
+                foreignField: "_id",
+                as: "category",
+                pipeline: [{ $project: { name: 1 } }],
+              },
+            },
+            {
+              $lookup: {
+                from: "users",
+                localField: "claimantId",
+                foreignField: "_id",
+                as: "claimant",
+                pipeline: [{ $project: { _id: 1 } }],
+              },
+            },
+            {
+              $addFields: {
+                reporterId: { $arrayElemAt: ["$reporter", 0] },
+                categoryId: { $arrayElemAt: ["$category", 0] },
+                claimantId: { $arrayElemAt: ["$claimant", 0] },
+              },
+            },
+            {
+              $project: {
+                reporter: 0,
+                category: 0,
+                claimant: 0,
+                securityAnswerHash: 0,
+              },
+            },
+          ]).exec();
+
+          return result[0] || null;
         },
         SHORT_TTL
       );
@@ -311,16 +348,61 @@ export async function PATCH(
       );
     }
 
-    await item.populate(ITEM_DETAIL_POPULATE);
+    // Use aggregation to get populated item (faster than populate)
+    const populatedItem = await Item.aggregate([
+      { $match: { _id: item._id } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "reporterId",
+          foreignField: "_id",
+          as: "reporter",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "category",
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "claimantId",
+          foreignField: "_id",
+          as: "claimant",
+          pipeline: [{ $project: { _id: 1 } }],
+        },
+      },
+      {
+        $addFields: {
+          reporterId: { $arrayElemAt: ["$reporter", 0] },
+          categoryId: { $arrayElemAt: ["$category", 0] },
+          claimantId: { $arrayElemAt: ["$claimant", 0] },
+        },
+      },
+      {
+        $project: {
+          reporter: 0,
+          category: 0,
+          claimant: 0,
+          securityAnswerHash: 0,
+        },
+      },
+    ]).exec();
+
+    const resultItem = populatedItem[0] || {
+      ...item.toObject(),
+      securityAnswerHash: undefined,
+    };
 
     return NextResponse.json({
       success: true,
-      data: {
-        item: {
-          ...item.toObject(),
-          securityAnswerHash: undefined,
-        },
-      },
+      data: { item: resultItem },
     });
   } catch (error) {
     console.error("Update item error:", error);

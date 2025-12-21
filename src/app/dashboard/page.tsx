@@ -24,10 +24,10 @@ interface Item {
 }
 
 const statusColors = {
-  found: "bg-blue-100 text-blue-800",
-  claimed: "bg-yellow-100 text-yellow-800",
-  returned: "bg-green-100 text-green-800",
-  discarded: "bg-gray-100 text-gray-800",
+  found: "bg-[var(--info-bg)] text-[var(--info)] border border-[var(--info)]/20",
+  claimed: "bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning)]/20",
+  returned: "bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success)]/20",
+  discarded: "bg-[var(--surface)] text-[var(--text-tertiary)] border border-[var(--border)]",
 };
 
 export default function DashboardPage() {
@@ -65,8 +65,8 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-[var(--muted)]">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-[var(--background)]">
+        <div className="animate-pulse text-[var(--text-secondary)]">Loading...</div>
       </div>
     );
   }
@@ -83,10 +83,10 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-[var(--foreground)]">
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">
               Welcome, {user?.name || user?.email?.split("@")[0]}!
             </h1>
-            <p className="text-[var(--muted)] mt-1">
+            <p className="text-[var(--text-secondary)] mt-1">
               Manage your reported items
             </p>
           </div>
@@ -121,7 +121,7 @@ export default function DashboardPage() {
             <Card key={index}>
               <CardContent className="py-4 text-center">
                 <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
-                <p className="text-sm text-[var(--muted)]">{stat.label}</p>
+                <p className="text-sm text-[var(--text-secondary)]">{stat.label}</p>
               </CardContent>
             </Card>
           ))}
@@ -134,13 +134,13 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {loadingItems ? (
-              <div className="text-center py-8 text-[var(--muted)]">
+              <div className="text-center py-8 text-[var(--text-secondary)]">
                 Loading items...
               </div>
             ) : items.length === 0 ? (
               <div className="text-center py-12">
                 <svg
-                  className="w-16 h-16 mx-auto text-[var(--muted)] mb-4"
+                  className="w-16 h-16 mx-auto text-[var(--text-tertiary)] mb-4"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -152,10 +152,10 @@ export default function DashboardPage() {
                     d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
                   />
                 </svg>
-                <h3 className="text-lg font-medium text-[var(--foreground)] mb-2">
+                <h3 className="text-lg font-medium text-[var(--text-primary)] mb-2">
                   No items reported yet
                 </h3>
-                <p className="text-[var(--muted)] mb-4">
+                <p className="text-[var(--text-secondary)] mb-4">
                   Found something on campus? Report it to help reunite it with its owner.
                 </p>
                 <Link href="/items/new">
@@ -163,15 +163,15 @@ export default function DashboardPage() {
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-[var(--card-border)]">
+              <div className="divide-y divide-[var(--divider)]">
                 {items.map((item) => (
                   <Link
                     key={item._id}
                     href={`/items/${item._id}`}
-                    className="flex items-center gap-4 py-4 hover:bg-[var(--input-bg)] -mx-6 px-6 transition-colors"
+                    className="flex items-center gap-4 py-4 hover:bg-[var(--surface)] -mx-6 px-6 transition-colors"
                   >
                     {/* Image */}
-                    <div className="w-16 h-16 rounded-lg bg-[var(--input-bg)] flex-shrink-0 overflow-hidden">
+                    <div className="w-16 h-16 rounded-lg bg-[var(--surface)] flex-shrink-0 overflow-hidden">
                       {item.originalImages[0] ? (
                         <img
                           src={item.originalImages[0]}
@@ -179,7 +179,7 @@ export default function DashboardPage() {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[var(--muted)]">
+                        <div className="w-full h-full flex items-center justify-center text-[var(--text-tertiary)]">
                           <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                           </svg>
@@ -189,27 +189,27 @@ export default function DashboardPage() {
 
                     {/* Details */}
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-medium text-[var(--foreground)] truncate">
+                      <h3 className="font-medium text-[var(--text-primary)] truncate">
                         {item.title}
                       </h3>
-                      <p className="text-sm text-[var(--muted)] truncate">
+                      <p className="text-sm text-[var(--text-secondary)] truncate">
                         {item.location}
                       </p>
-                      <p className="text-xs text-[var(--muted)]">
+                      <p className="text-xs text-[var(--text-tertiary)]">
                         {new Date(item.submissionTime).toLocaleDateString()}
                       </p>
                     </div>
 
                     {/* Status Badge */}
                     <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${statusColors[item.status]}`}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${statusColors[item.status]}`}
                     >
                       {item.status}
                     </span>
 
                     {/* Arrow */}
                     <svg
-                      className="w-5 h-5 text-[var(--muted)]"
+                      className="w-5 h-5 text-[var(--text-tertiary)]"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"

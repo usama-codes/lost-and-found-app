@@ -3,23 +3,25 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Navbar } from "@/components/layout/navbar";
 import { useAuth } from "@/lib/auth-context";
 
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[var(--background)]">
+      <Navbar />
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[var(--primary)] via-[var(--primary-dark)] to-[#0c1929] text-white">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50" />
+      <section className="relative overflow-hidden" style={{ background: "var(--gradient-primary)" }}>
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-30" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32">
           <div className="text-center">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 animate-fade-in">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 animate-fade-in text-white drop-shadow-lg">
               NUST Lost & Found Hub
             </h1>
-            <p className="text-xl sm:text-2xl text-white/80 max-w-2xl mx-auto mb-10 animate-slide-up">
+            <p className="text-xl sm:text-2xl text-white/90 max-w-2xl mx-auto mb-10 animate-slide-up font-medium">
               Helping the NUST community reunite with their lost belongings
             </p>
 
@@ -28,7 +30,7 @@ export default function HomePage() {
                 <Button
                   size="lg"
                   variant="secondary"
-                  className="w-full sm:w-auto"
+                  className="w-full sm:w-auto bg-white text-[var(--primary)] hover:bg-white/90 shadow-xl"
                 >
                   Browse Found Items
                 </Button>
@@ -38,7 +40,7 @@ export default function HomePage() {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="w-full sm:w-auto border-white text-white hover:bg-grey hover:text-[var(--primary)]"
+                    className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/10 backdrop-blur-sm"
                   >
                     Report Found Item
                   </Button>
@@ -49,7 +51,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-grey hover:text-primary"
+                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/10 backdrop-blur-sm"
                     >
                       Login
                     </Button>
@@ -58,7 +60,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="secondary"
-                      className="w-full sm:w-auto bg-white text-primary hover:bg-white/90"
+                      className="w-full sm:w-auto bg-white text-[var(--primary)] hover:bg-white/90 shadow-xl"
                     >
                       Register
                     </Button>
@@ -85,9 +87,10 @@ export default function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section className="py-20 px-4">
+      <section className="py-20 px-4 bg-[var(--surface)]">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">How It Works</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold text-center mb-4 gradient-text">How It Works</h2>
+          <p className="text-center text-[var(--text-secondary)] mb-12 max-w-2xl mx-auto">Simple steps to reunite lost items with their owners</p>
 
           <div className="grid md:grid-cols-3 gap-8">
             {[
@@ -158,12 +161,12 @@ export default function HomePage() {
                 className="text-center p-6 animate-slide-up"
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
-                <CardContent className="pt-4">
-                  <div className="w-16 h-16 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center mx-auto mb-4">
+                <CardContent className="pt-6">
+                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary-light)]/20 text-[var(--primary)] flex items-center justify-center mx-auto mb-6 shadow-lg">
                     {step.icon}
                   </div>
-                  <h3 className="text-xl font-semibold mb-2">{step.title}</h3>
-                  <p className="text-[var(--muted)]">{step.description}</p>
+                  <h3 className="text-xl font-bold mb-3 text-[var(--text-primary)]">{step.title}</h3>
+                  <p className="text-[var(--text-secondary)] leading-relaxed">{step.description}</p>
                 </CardContent>
               </Card>
             ))}
@@ -172,26 +175,26 @@ export default function HomePage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 px-4 bg-[var(--input-bg)]">
+      <section className="py-20 px-4" style={{ background: "var(--gradient-surface)" }}>
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[var(--text-primary)]">
             Lost something on campus?
           </h2>
-          <p className="text-[var(--muted)] mb-8">
+          <p className="text-[var(--text-secondary)] mb-10 text-lg">
             Browse our database of found items or sign in to report something
             you&apos;ve found.
           </p>
           <Link href="/items">
-            <Button size="lg">Start Searching</Button>
+            <Button size="lg" className="shadow-xl">Start Searching</Button>
           </Link>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-[var(--card)] border-t border-[var(--card-border)] py-8 px-4">
-        <div className="max-w-7xl mx-auto text-center text-[var(--muted)] text-sm">
-          <p>NUST Lost & Found Hub</p>
-          <p className="mt-2">National University of Sciences and Technology</p>
+      <footer className="bg-[var(--card)] border-t border-[var(--divider)] py-12 px-4">
+        <div className="max-w-7xl mx-auto text-center">
+          <p className="text-[var(--text-primary)] font-semibold text-lg mb-2">NUST Lost & Found Hub</p>
+          <p className="text-[var(--text-tertiary)] text-sm">National University of Sciences and Technology</p>
         </div>
       </footer>
     </div>

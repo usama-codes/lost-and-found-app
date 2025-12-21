@@ -4,16 +4,7 @@ import { Item } from "@/lib/models/Item";
 import { Category } from "@/lib/models/Category";
 import { getCurrentUser, getCurrentUserId } from "@/lib/auth";
 import { withCache, cache, SHORT_TTL } from "@/lib/cache";
-
-// Pre-compile commonly used projections for performance
-const ITEM_LIST_PROJECTION = {
-  securityAnswerHash: 0,
-} as const;
-
-const ITEM_POPULATE_OPTIONS = [
-  { path: "reporterId", select: "name email" },
-  { path: "categoryId", select: "name" },
-] as const;
+import mongoose from "mongoose";
 
 export async function GET(request: NextRequest) {
   try {
@@ -35,8 +26,19 @@ export async function GET(request: NextRequest) {
     const myItems = searchParams.get("myItems") === "true";
 
     if (status) filters.status = status;
-    if (categoryId) filters.categoryId = categoryId;
-    if (search) filters.$text = { $search: search };
+    if (categoryId) {
+      // Convert to ObjectId for proper matching
+      filters.categoryId = new mongoose.Types.ObjectId(categoryId);
+    }
+    // Use regex for text search (more flexible than $text which requires text index)
+    // For better performance with large datasets, consider adding a text index
+    if (search) {
+      filters.$or = [
+        { title: { $regex: search, $options: "i" } },
+        { description: { $regex: search, $options: "i" } },
+        { location: { $regex: search, $options: "i" } },
+      ];
+    }
 
     // Handle "my items" filter - only fetch user if needed
     let userId: string | null = null;
@@ -44,7 +46,8 @@ export async function GET(request: NextRequest) {
       // Use synchronous user ID extraction (fastest path)
       userId = getCurrentUserId(request);
       if (userId) {
-        filters.reporterId = userId;
+        // Convert to ObjectId for proper matching
+        filters.reporterId = new mongoose.Types.ObjectId(userId);
       }
     }
 
@@ -73,21 +76,61 @@ export async function GET(request: NextRequest) {
       const { items, total } = await withCache(
         cacheKey,
         async () => {
-          // Execute both queries in parallel for maximum performance
+          // Build aggregation pipeline for much faster queries (replaces populate)
+          const pipeline: mongoose.PipelineStage[] = [
+            // Match stage
+            { $match: filters },
+            // Lookup reporter (replaces populate)
+            {
+              $lookup: {
+                from: "users",
+                localField: "reporterId",
+                foreignField: "_id",
+                as: "reporter",
+                pipeline: [{ $project: { name: 1, email: 1 } }],
+              },
+            },
+            // Lookup category (replaces populate)
+            {
+              $lookup: {
+                from: "categories",
+                localField: "categoryId",
+                foreignField: "_id",
+                as: "category",
+                pipeline: [{ $project: { name: 1 } }],
+              },
+            },
+            // Unwind arrays to objects
+            {
+              $addFields: {
+                reporterId: { $arrayElemAt: ["$reporter", 0] },
+                categoryId: { $arrayElemAt: ["$category", 0] },
+              },
+            },
+            // Remove temporary arrays and security hash
+            {
+              $project: {
+                reporter: 0,
+                category: 0,
+                securityAnswerHash: 0,
+              },
+            },
+            // Sort
+            { $sort: { submissionTime: -1 } },
+            // Pagination
+            { $skip: skip },
+            { $limit: limit },
+          ];
+
+          // Execute aggregation and count in parallel
           const [fetchedItems, fetchedTotal] = await Promise.all([
-            Item.find(filters)
-              .select(ITEM_LIST_PROJECTION)
-              .populate(ITEM_POPULATE_OPTIONS)
-              .sort({ submissionTime: -1 })
-              .skip(skip)
-              .limit(limit)
-              .lean()
-              .exec(),
+            Item.aggregate(pipeline).exec(),
             // Use estimatedDocumentCount for unfiltered queries (much faster)
             Object.keys(filters).length === 0
               ? Item.estimatedDocumentCount()
               : Item.countDocuments(filters).exec(),
           ]);
+
           return { items: fetchedItems, total: fetchedTotal };
         },
         SHORT_TTL // 30 second cache for lists
@@ -350,18 +393,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Populate in a single call
-    await item.populate(ITEM_POPULATE_OPTIONS);
+    // Use aggregation to get populated item (faster than populate)
+    const populatedItem = await Item.aggregate([
+      { $match: { _id: item._id } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "reporterId",
+          foreignField: "_id",
+          as: "reporter",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "category",
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      {
+        $addFields: {
+          reporterId: { $arrayElemAt: ["$reporter", 0] },
+          categoryId: { $arrayElemAt: ["$category", 0] },
+        },
+      },
+      {
+        $project: {
+          reporter: 0,
+          category: 0,
+          securityAnswerHash: 0,
+        },
+      },
+    ]).exec();
+
+    const resultItem = populatedItem[0] || {
+      ...item.toObject(),
+      securityAnswerHash: undefined,
+    };
 
     return NextResponse.json(
       {
         success: true,
-        data: {
-          item: {
-            ...item.toObject(),
-            securityAnswerHash: undefined,
-          },
-        },
+        data: { item: resultItem },
       },
       { status: 201 }
     );

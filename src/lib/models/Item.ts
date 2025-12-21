@@ -113,7 +113,11 @@ itemSchema.index({ status: 1, submissionTime: -1 }); // For listing items by sta
 itemSchema.index({ reporterId: 1, submissionTime: -1 }); // For "my items" queries
 itemSchema.index({ categoryId: 1, status: 1, submissionTime: -1 }); // For category + status filter
 itemSchema.index({ submissionTime: -1 }); // For default sorting
-itemSchema.index({ title: "text", description: "text" }); // For text search
+// Text search index (MongoDB text index for faster full-text search)
+itemSchema.index({ title: "text", description: "text", location: "text" });
+// Additional indexes for regex searches
+itemSchema.index({ title: 1 });
+itemSchema.index({ location: 1 });
 
 // Set security answer (hashed) - reduced cost factor
 itemSchema.methods.setSecurityAnswer = async function (

@@ -10,10 +10,14 @@ export function Card({ children, className = "", hover = false, ...props }: Card
   return (
     <div
       className={`
-        bg-[var(--card)] border border-[var(--card-border)] rounded-xl
-        ${hover ? "transition-all duration-200 hover:shadow-lg hover:-translate-y-1 cursor-pointer" : ""}
+        bg-[var(--card)] border border-[var(--card-border)] rounded-2xl
+        shadow-sm
+        ${hover ? "card-hover cursor-pointer" : ""}
         ${className}
       `}
+      style={{
+        boxShadow: hover ? "0 1px 3px 0 var(--card-shadow)" : "0 1px 2px 0 var(--card-shadow)",
+      }}
       {...props}
     >
       {children}
@@ -29,7 +33,7 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={`px-6 py-4 border-b border-[var(--card-border)] ${className}`}>
+    <div className={`px-6 py-5 border-b border-[var(--divider)] ${className}`}>
       {children}
     </div>
   );
@@ -42,7 +46,7 @@ export function CardContent({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={`px-6 py-4 ${className}`}>{children}</div>;
+  return <div className={`px-6 py-5 ${className}`}>{children}</div>;
 }
 
 export function CardFooter({
@@ -53,7 +57,7 @@ export function CardFooter({
   className?: string;
 }) {
   return (
-    <div className={`px-6 py-4 border-t border-[var(--card-border)] ${className}`}>
+    <div className={`px-6 py-5 border-t border-[var(--divider)] bg-[var(--surface)] rounded-b-2xl ${className}`}>
       {children}
     </div>
   );

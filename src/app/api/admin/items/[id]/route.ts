@@ -18,11 +18,55 @@ export async function GET(
     }
 
     await dbConnect();
-    const item = await Item.findById(id)
-      .populate('reporterId', 'name email')
-      .populate('claimantId', 'name email')
-      .populate('categoryId', 'name');
+    
+    // Use aggregation pipeline for much faster query (replaces populate)
+    const items = await Item.aggregate([
+      { $match: { _id: new mongoose.Types.ObjectId(id) } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "reporterId",
+          foreignField: "_id",
+          as: "reporter",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "claimantId",
+          foreignField: "_id",
+          as: "claimant",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "category",
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      {
+        $addFields: {
+          reporterId: { $arrayElemAt: ["$reporter", 0] },
+          claimantId: { $arrayElemAt: ["$claimant", 0] },
+          categoryId: { $arrayElemAt: ["$category", 0] },
+        },
+      },
+      {
+        $project: {
+          reporter: 0,
+          claimant: 0,
+          category: 0,
+          securityAnswerHash: 0,
+        },
+      },
+    ]).exec();
 
+    const item = items[0];
     if (!item) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 });
     }
@@ -84,16 +128,60 @@ export async function PATCH(
       id,
       updates,
       { new: true, runValidators: true }
-    )
-      .populate('reporterId', 'name email')
-      .populate('claimantId', 'name email')
-      .populate('categoryId', 'name');
+    );
 
     if (!item) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 });
     }
 
-    return NextResponse.json(item);
+    // Use aggregation to get populated item (faster than populate)
+    const populatedItems = await Item.aggregate([
+      { $match: { _id: item._id } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "reporterId",
+          foreignField: "_id",
+          as: "reporter",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "claimantId",
+          foreignField: "_id",
+          as: "claimant",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "category",
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      {
+        $addFields: {
+          reporterId: { $arrayElemAt: ["$reporter", 0] },
+          claimantId: { $arrayElemAt: ["$claimant", 0] },
+          categoryId: { $arrayElemAt: ["$category", 0] },
+        },
+      },
+      {
+        $project: {
+          reporter: 0,
+          claimant: 0,
+          category: 0,
+          securityAnswerHash: 0,
+        },
+      },
+    ]).exec();
+
+    return NextResponse.json(populatedItems[0] || item);
   } catch (error) {
     if (error instanceof Error) {
       if (error.message.includes('Unauthorized') || error.message.includes('Forbidden')) {
