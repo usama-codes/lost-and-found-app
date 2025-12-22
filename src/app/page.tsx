@@ -33,7 +33,7 @@ export default function HomePage() {
                 <Button
                   size="lg"
                   variant="secondary"
-                  className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
+                  className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/20 backdrop-blur-sm"
                 >
                   Browse Found Items
                 </Button>
@@ -43,7 +43,7 @@ export default function HomePage() {
                   <Button
                     size="lg"
                     variant="secondary"
-                    className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
+                    className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/20 backdrop-blur-sm"
                   >
                     Report Found Item
                   </Button>
@@ -54,7 +54,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="secondary"
-                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
+                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/20 backdrop-blur-sm"
                     >
                       Login
                     </Button>
@@ -63,7 +63,7 @@ export default function HomePage() {
                     <Button
                       size="lg"
                       variant="secondary"
-                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-[var(--accent)]/10 backdrop-blur-sm"
+                      className="w-full sm:w-auto border-2 border-white text-white bg-transparent hover:bg-white/20 backdrop-blur-sm"
                     >
                       Register
                     </Button>
