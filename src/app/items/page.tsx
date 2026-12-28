@@ -28,8 +28,7 @@ interface Item {
     name: string;
   };
   reporterId: {
-    name?: string;
-    email: string;
+    _id: string;
   };
 }
 

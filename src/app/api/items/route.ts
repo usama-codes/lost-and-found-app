@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
                 localField: "reporterId",
                 foreignField: "_id",
                 as: "reporter",
-                pipeline: [{ $project: { name: 1, email: 1 } }],
+                pipeline: [{ $project: { _id: 1 } }],
               },
             },
             // Lookup category (replaces populate)
@@ -402,7 +402,7 @@ export async function POST(request: NextRequest) {
           localField: "reporterId",
           foreignField: "_id",
           as: "reporter",
-          pipeline: [{ $project: { name: 1, email: 1 } }],
+          pipeline: [{ $project: { _id: 1 } }],
         },
       },
       {
