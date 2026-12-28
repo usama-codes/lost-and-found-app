@@ -50,7 +50,7 @@ export async function GET(
                 localField: "reporterId",
                 foreignField: "_id",
                 as: "reporter",
-                pipeline: [{ $project: { name: 1, email: 1 } }],
+                pipeline: [{ $project: { _id: 1 } }],
               },
             },
             {
@@ -357,7 +357,7 @@ export async function PATCH(
           localField: "reporterId",
           foreignField: "_id",
           as: "reporter",
-          pipeline: [{ $project: { name: 1, email: 1 } }],
+          pipeline: [{ $project: { _id: 1 } }],
         },
       },
       {

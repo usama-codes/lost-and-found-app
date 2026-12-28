@@ -25,8 +25,6 @@ interface Item {
   };
   reporterId: {
     _id: string;
-    name?: string;
-    email: string;
   };
   claimantId?: {
     _id: string;
